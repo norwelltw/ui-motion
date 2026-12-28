@@ -378,4 +378,15 @@ try { window.end = kTouch(tl, "#line", { fps: 30, from: 0, w: ${w}, h: ${h}, s: 
       assert.ok(ms < 9000, `${ms} ms`);
     } finally { await film.close(); }
   });
+
+  test("a film slow to start is opened with its pictures, however long the page is busy before it asks for them", async () => {
+    const dir = join(tmp, "slow"); mkdirSync(join(dir, "assets"), { recursive: true });
+    const noise = spawnSync("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "nullsrc=s=3000x3000,geq=random(1)*255:128:128", "-frames:v", "1", join(dir, "assets/a.png")]); assert.equal(noise.status, 0, String(noise.stderr)); // heavy enough not to be there at once
+    writeFileSync(join(dir, "index.html"), `<!doctype html><html><head><meta charset="utf-8"></head><body><div id="film" data-composition-id="film" data-start="0" data-width="640" data-height="360" data-duration="2"></div>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<script>for (const end = performance.now() + 1500; performance.now() < end;); window.__timelines = { film: gsap.timeline({ paused: true }).to("#film", { opacity: 0.9, duration: 2 }) }; const im = window.im = new Image(); im.src = "assets/a.png";</script></body></html>`);
+    const film = await open(dir);
+    try { assert.ok(await film.page.evaluate(() => window.im.complete && window.im.naturalWidth > 0), "a picture the page asked for is there"); }
+    finally { await film.close(); }
+  });
 });

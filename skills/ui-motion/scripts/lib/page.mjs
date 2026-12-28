@@ -108,19 +108,22 @@ export async function open(dir, { draw = false, passes = 0 } = {}) {
     if (!draw) await page.evaluateOnNewDocument(() => { window.__kMeasure = true; });
     if (passes) await page.evaluateOnNewDocument((n) => { window.__kPasses = n; }, passes);
     await page.setViewport({ width: size.width, height: size.height });
-    // Everything the page asked for is there, for half a second. Not its sounds and videos: Chrome reads the start of a long
-    // track and keeps the line open, 15 s and more. seek() waits for the pictures of a video by itself.
-    const live = new Set(); let quiet = 0;
+    // The film has set its timeline, and everything the page asked for has been there for half a second since: on a slow
+    // machine a page is busy longer than that before it asks for its first picture. Not its sounds and videos: Chrome reads
+    // the start of a long track and keeps the line open, 15 s and more. seek() waits for the pictures of a video by itself.
+    const live = new Set(), rest = (ms) => new Promise((ok) => setTimeout(ok, ms)); let quiet = 0, set = false;
     page.on("request", (r) => { if (r.resourceType() !== "media") live.add(r); });
     for (const e of ["requestfinished", "requestfailed"]) page.on(e, (r) => { if (live.delete(r)) quiet = Date.now(); });
     await page.goto(server.url, { waitUntil: "domcontentloaded", timeout: 60000 });
-    quiet = Date.now();
-    for (const end = Date.now() + 60000; live.size || Date.now() - quiet < 500; await new Promise((ok) => setTimeout(ok, 50)))
-      if (Date.now() > end) throw new Error(`${dir}: still waiting for ${[...live].map((r) => r.url()).slice(0, 3).join(", ")} after 60 s`);
-    const ready = () => page.evaluate(() => !!window.__player?.renderSeek && Object.keys(window.__timelines || {}).length > 0);
-    for (const end = Date.now() + 30000; !(await ready()); await new Promise((ok) => setTimeout(ok, 50))) {
-      if (errors.length) { await new Promise((ok) => setTimeout(ok, 2000)); if (await ready()) break; } // an error elsewhere in the page does not always stop the film
-      if (errors.length || Date.now() > end) throw new Error(`the film of ${dir} never registered its timeline: ${errors.join("; ") || "nothing in window.__timelines after 30 s"}`);
+    const from = quiet = Date.now(), ready = () => page.evaluate(() => !!window.__player?.renderSeek && Object.keys(window.__timelines || {}).length > 0);
+    for (;; await rest(50)) {
+      if (!set && await ready()) { set = true; quiet = Date.now(); }
+      const still = live.size ? 0 : Date.now() - quiet;
+      if (set && still >= 500) break;
+      if (Date.now() - from > 60000 && (set || live.size)) throw new Error(`${dir}: still waiting for ${[...live].map((r) => r.url()).slice(0, 3).join(", ")} after 60 s`);
+      if (set || still < 500) continue;
+      if (errors.length) { await rest(2000); if (await ready()) continue; } // an error elsewhere in the page does not always stop the film
+      if (errors.length || still > 30000) throw new Error(`the film of ${dir} never registered its timeline: ${errors.join("; ") || "nothing in window.__timelines after 30 s"}`);
     }
     const duration = await page.evaluate(() => window.__player.getDuration());
     const seek = (t) => page.evaluate(async (t) => { await window.__player.renderSeek(t); await window.__hfWaitForSeekCompletion?.(); }, t);
