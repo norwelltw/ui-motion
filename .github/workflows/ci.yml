@@ -16,9 +16,10 @@ jobs:
       - id: list
         run: echo "list=$(ls tests/*.test.mjs | jq -Rnc '[inputs]')" >> "$GITHUB_OUTPUT"
   # One machine per test file, all at once: every file in tests/ is picked up by itself.
+  # The 3D pages go to a Mac: it has a graphics card, and drawing them by software takes minutes a picture.
   test:
     needs: suites
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.suite == 'tests/pages.test.mjs' && 'macos-latest' || 'ubuntu-latest' }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -28,6 +29,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - if: runner.os == 'macOS'
+        run: brew install ffmpeg
       - run: python3 -m pip install --break-system-packages numpy pillow
       - run: node --test ${{ matrix.suite }}
