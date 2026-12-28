@@ -34,8 +34,11 @@ function chromePath(dir) {
   throw new Error("no Chrome for HyperFrames: run `npx hyperframes browser ensure`");
 }
 
-/** The Chrome of HyperFrames, started. */
-export const chrome = (dir = ".", args = []) => puppeteer().launch({ executablePath: chromePath(dir), headless: true, args });
+/** The Chrome of HyperFrames, started. Its path first: on a new machine that call is the one that installs the CLI. */
+export function chrome(dir = ".", args = []) {
+  const executablePath = chromePath(dir);
+  return puppeteer().launch({ executablePath, headless: true, args });
+}
 
 const freePort = () => new Promise((ok) => { const s = net.createServer(); s.listen(0, "127.0.0.1", () => { const { port } = s.address(); s.close(() => ok(port)); }); });
 
@@ -62,22 +65,23 @@ export function rootSize(dir) {
 }
 
 /** A preview server of our own, on a free port: two scripts can read one project at the same time, and the preview the
- *  user has open is neither borrowed nor stopped. It dies with this process, however it ends. */
+ *  user has open is neither borrowed nor stopped. It dies with this process, however it ends. Since 0.10.80 a preview
+ *  answers only the link it prints, with its key: that link is the one opened here. */
 export async function serve(dir) {
   let log = "";
   for (let attempt = 0; attempt < 3; attempt++) { // a free port can still be refused (another process on another interface)
     const url = `http://127.0.0.1:${await freePort()}`;
     const child = spawn("npx", ["--yes", "hyperframes", "preview", "--foreground", "--no-open", "--force-new", "--port", new URL(url).port], { cwd: dir, detached: true, stdio: ["ignore", "pipe", "pipe"] });
-    let gone = false;
+    let gone = false, key = "";
     log = "";
-    for (const out of [child.stdout, child.stderr]) out.on("data", (d) => { log = (log + d).slice(-2000); });
+    for (const out of [child.stdout, child.stderr]) out.on("data", (d) => { log = (log + d).slice(-2000); key ||= log.match(/[?&](hf_key=[^#&\s]+)[#&\s]/)?.[1] || ""; });
     child.on("error", (e) => { gone = true; log += e.message; });
     child.on("exit", () => { gone = true; });
     const stop = () => { process.off("exit", stop); try { process.kill(-child.pid, "SIGTERM"); } catch {} };
     process.on("exit", stop);
     for (const end = Date.now() + 60000; !gone && Date.now() < end; await new Promise((ok) => setTimeout(ok, 100))) {
-      const id = await fetch(`${url}/api/projects`).then((r) => r.json()).then((r) => r.projects[0].id, () => null);
-      if (id) return { url: `${url}/api/projects/${encodeURIComponent(id)}/preview`, stop };
+      const id = await fetch(`${url}/api/projects?${key}`).then((r) => r.json()).then((r) => r.projects?.[0]?.id, () => null);
+      if (id) return { url: `${url}/api/projects/${encodeURIComponent(id)}/preview${key && `?${key}`}`, stop };
     }
     stop();
   }

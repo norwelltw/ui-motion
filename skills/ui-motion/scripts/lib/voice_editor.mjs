@@ -39,7 +39,7 @@ export async function edit(dir, { open = true } = {}) {
     const url = new URL(req.url, "http://127.0.0.1"), send = (code, type, body) => { res.writeHead(code, { "content-type": type, "cache-control": "no-store" }); res.end(body); };
     res.setHeader("cross-origin-resource-policy", "same-origin");
     if (!allowed(req)) return send(403, "text/plain", "no");
-    if (url.pathname === "/") return send(200, "text/html; charset=utf-8", readFileSync(PAGE, "utf8").replace("/*DATA*/null", () => JSON.stringify({ name: basename(dir), film: base.pathname, size: rootSize(dir), voice: now }).replaceAll("<", "\\u003c")));
+    if (url.pathname === "/") return send(200, "text/html; charset=utf-8", readFileSync(PAGE, "utf8").replace("/*DATA*/null", () => JSON.stringify({ name: basename(dir), film: base.pathname + base.search, size: rootSize(dir), voice: now }).replaceAll("<", "\\u003c")));
     if (url.pathname === "/voice.wav") { const f = recording(dir); if (!f) return send(404, "text/plain", "no recording"); res.writeHead(200, { "content-type": "audio/wav", "content-length": statSync(f).size }); return createReadStream(f).pipe(res); }
     if (req.method === "POST" && (url.pathname === "/show" || url.pathname === "/save")) {
       let body = ""; req.on("data", (d) => { body += d; if (body.length > 4e6) req.destroy(); });

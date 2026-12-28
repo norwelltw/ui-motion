@@ -21,8 +21,8 @@ def run(cmd):
 
 
 def measure(path):
-    """(integrated LUFS, true peak dBTP) by ffmpeg's ebur128."""
-    r = run(["ffmpeg", "-hide_banner", "-nostats", "-i", path, "-vn", "-af", "ebur128=peak=true", "-f", "null", "-"])
+    """(integrated LUFS, true peak dBTP) by ffmpeg's ebur128. A mono track counts as heard: from both speakers."""
+    r = run(["ffmpeg", "-hide_banner", "-nostats", "-i", path, "-vn", "-af", "ebur128=peak=true:dualmono=true", "-f", "null", "-"])
     i = re.findall(r"I:\s+(-?[\d.]+) LUFS", r.stderr)
     p = re.findall(r"Peak:\s+(-?[\d.]+|-inf) dBFS", r.stderr)
     lufs = float(i[-1]) if i else None

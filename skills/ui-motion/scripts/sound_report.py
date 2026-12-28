@@ -28,6 +28,8 @@ reads every attack 20-30 ms early). Checks:
 Exit 1 when a check fails. It measures, it does not listen: say so when you deliver.
 """
 import argparse, array, json, math, os, shlex, subprocess, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python3 -I leaves it out
+from master_audio import measure  # one measure of loudness, whatever version of HyperFrames is installed
 
 EARLY, LATE, GOOD = -0.010, 0.060, 0.045
 LUFS = (-17.0, -13.0)  # master_audio.py aims at -14 with music, -16 without; 1 LU of slack
@@ -263,7 +265,7 @@ def main():
         sys.exit("no sound in the render: run node scripts/sound.mjs <project>, then render again")
     high = envelope(a.video, 250)
     au = analyse(a.video)
-    onsets, loud = au["onsets"]["events"], au["loudness"]
+    onsets, clipping = au["onsets"]["events"], au["loudness"].get("clipping", {})
     rows, warns = [], []
     fails = [f"{c} is asked for by the film and never sounds: sound.mjs said why when it skipped it" for c in plan.get("skipped", [])]
 
@@ -357,7 +359,7 @@ def main():
             if o["strength"] >= 0.5 and not any(s <= o["t"] <= e for s, e in clips):
                 warns.append(f'sound with no cue at {o["t"]} s (strength {o["strength"]})')
 
-    lufs, tp, clip = loud.get("lufsIntegrated"), loud.get("truePeakDb"), loud.get("clipping", {}).get("count", 0)
+    (lufs, tp), clip = measure(a.video), clipping.get("count", 0)
     if lufs is None:
         fails.append("no sound in the render")
     else:
@@ -367,7 +369,7 @@ def main():
         if tp is not None and tp > TP_MAX:
             fails.append(f"true peak {tp} dBTP over {TP_MAX}: run python3 scripts/master_audio.py")
         if clip:
-            fails.append(f"{clip} clipped samples, first at {loud['clipping'].get('firstAt')} s")
+            fails.append(f"{clip} clipped samples, first at {clipping.get('firstAt')} s")
 
     mix = balance(a.video)
     for k, (lo, hi, under, over) in USUAL.items():
