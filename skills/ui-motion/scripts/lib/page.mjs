@@ -111,13 +111,14 @@ export async function open(dir, { draw = false, passes = 0 } = {}) {
     // The film has set its timeline, and everything the page asked for has been there for half a second since: on a slow
     // machine a page is busy longer than that before it asks for its first picture. Not its sounds and videos: Chrome reads
     // the start of a long track and keeps the line open, 15 s and more. seek() waits for the pictures of a video by itself.
+    // Nor the page itself: goto() has waited for it, and Chrome sometimes never says that it is all there.
     const live = new Set(), rest = (ms) => new Promise((ok) => setTimeout(ok, ms)); let quiet = 0, set = false;
-    page.on("request", (r) => { if (r.resourceType() !== "media") live.add(r); });
+    page.on("request", (r) => { if (r.resourceType() !== "media" && !(r.isNavigationRequest() && r.frame() === page.mainFrame())) live.add(r); });
     for (const e of ["requestfinished", "requestfailed"]) page.on(e, (r) => { if (live.delete(r)) quiet = Date.now(); });
     await page.goto(server.url, { waitUntil: "domcontentloaded", timeout: 60000 });
-    const from = quiet = Date.now(), ready = () => page.evaluate(() => !!window.__player?.renderSeek && Object.keys(window.__timelines || {}).length > 0);
+    let from = quiet = Date.now(); const ready = () => page.evaluate(() => !!window.__player?.renderSeek && Object.keys(window.__timelines || {}).length > 0);
     for (;; await rest(50)) {
-      if (!set && await ready()) { set = true; quiet = Date.now(); }
+      if (!set && await ready()) { set = true; from = quiet = Date.now(); } // a page may be busy for a minute before it answers
       const still = live.size ? 0 : Date.now() - quiet;
       if (set && still >= 500) break;
       if (Date.now() - from > 60000 && (set || live.size)) throw new Error(`${dir}: still waiting for ${[...live].map((r) => r.url()).slice(0, 3).join(", ")} after 60 s`);

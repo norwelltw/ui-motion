@@ -164,7 +164,7 @@ describe("pages in the browser", { skip: !cliRoots().length && "HyperFrames is n
     } finally { await film.close(); }
   });
 
-  const check = (name, ...args) => new Promise((ok) => { let out = ""; const p = spawn(process.execPath, [here(`../skills/ui-motion/scripts/${name}.mjs`), ...args, "--json"]); p.stdout.on("data", (d) => { out += d; }); p.on("close", () => ok(JSON.parse(out))); });
+  const check = (name, ...args) => new Promise((ok, no) => { let out = "", err = ""; const p = spawn(process.execPath, [here(`../skills/ui-motion/scripts/${name}.mjs`), ...args, "--json"]); p.stdout.on("data", (d) => { out += d; }); p.stderr.on("data", (d) => { err += d; }); p.on("close", (code) => { try { ok(JSON.parse(out)); } catch { no(new Error(`${name}.mjs, code ${code}: ${err || out || "it said nothing"}`)); } }); });
   const project = (name, page = "canvas") => { const copy = join(tmp, name); cpSync(here(`pages/${page}`), copy, { recursive: true }); return copy; };
   const page = (name, body, move = "") => { const dir = join(tmp, name); mkdirSync(dir); writeFileSync(join(dir, "index.html"), `<!doctype html><script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script><style>body{margin:0}#root{position:relative;width:1920px;height:1080px;overflow:hidden;background:#777;isolation:isolate}h1{position:absolute;inset:0;margin:0;display:grid;place-items:center;font:700 300px/1 sans-serif;color:#777}</style><div id="root" data-composition-id="main" data-start="0" data-width="1920" data-height="1080" data-duration="2">${body}</div><script>const tl=gsap.timeline({paused:true});${move}tl.set({},{},2);window.__timelines={main:tl}</script>`); return dir; };
 
@@ -354,7 +354,10 @@ try { window.end = kTouch(tl, "#line", { fps: 30, from: 0, w: ${w}, h: ${h}, s: 
     assert.deepEqual(await charts(200), []);
     assert.deepEqual(await charts(300), [{ value: 100, drawn: 150 }]);
   });
+});
 
+// After the others and one at a time: the time to open a film, not the time its neighbours take from it.
+describe("a film being opened", { skip: !cliRoots().length && "HyperFrames is not installed" }, () => {
   test("a page that breaks says why, and at once", async () => {
     const dir = join(tmp, "broken"); mkdirSync(dir);
     writeFileSync(join(dir, "index.html"), `<!doctype html><html><head><meta charset="utf-8"></head><body><div id="film" data-composition-id="film" data-width="640" data-height="360" data-duration="2"></div>

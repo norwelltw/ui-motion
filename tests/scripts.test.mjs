@@ -638,7 +638,7 @@ test("sound_report.py does not take the end of a long effect for the start of th
   ffmpeg("-f", "lavfi", "-i", "aevalsrc='0.08*sin(2*PI*420*t)*lt(mod(t,0.2),0.08)':s=48000:d=0.7", long);
   ffmpeg("-f", "lavfi", "-i", "anoisesrc=d=0.6:c=pink:r=48000:seed=9:a=0.5", "-af", "afade=t=out:st=0.1:d=0.5", next);
   ffmpeg("-f", "lavfi", "-i", "color=black:s=64x64:r=30:d=4", "-i", long, "-i", next, "-filter_complex",
-    "[1:a]adelay=1500:all=1[b];[2:a]adelay=2033:all=1[c];[b][c]amix=inputs=2:duration=longest:normalize=0,apad[a]", "-map", "0:v", "-map", "[a]", "-t", "4", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "256k", film);
+    "[1:a]adelay=1500:all=1[b];[2:a]adelay=2033:all=1[c];[b][c]amix=inputs=2:duration=longest:normalize=0,apad=whole_dur=4[a]", "-map", "0:v", "-map", "[a]", "-t", "4", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "256k", film);
   const said = (late) => {
     writeFileSync(cues, JSON.stringify({ duration: 4, lag: 0.033, music: null, cues: [{ id: "sfx-1", kind: "buzz", t: 1.467, file: "buzz.wav", on: "onset", start: 1.5, lands: 1.5, end: 2.2 }, { id: "sfx-2", kind: "creak", t: 2 - late, file: "creak.wav", on: "onset", start: 2.033 - late, lands: 2.033 - late, end: 2.633 - late }] }));
     return py("sound_report.py", film, cues).stdout;
