@@ -34,10 +34,11 @@ function chromePath(dir) {
   throw new Error("no Chrome for HyperFrames: run `npx hyperframes browser ensure`");
 }
 
-/** The Chrome of HyperFrames, started. Its path first: on a new machine that call is the one that installs the CLI. */
+/** The Chrome of HyperFrames, started. Its path first: on a new machine that call is the one that installs the CLI.
+    Without a graphics card, a recent Chrome draws 3D only if it is told that software may do it. */
 export function chrome(dir = ".", args = []) {
   const executablePath = chromePath(dir);
-  return puppeteer().launch({ executablePath, headless: true, args });
+  return puppeteer().launch({ executablePath, headless: true, args: ["--enable-unsafe-swiftshader", ...args] });
 }
 
 const freePort = () => new Promise((ok) => { const s = net.createServer(); s.listen(0, "127.0.0.1", () => { const { port } = s.address(); s.close(() => ok(port)); }); });

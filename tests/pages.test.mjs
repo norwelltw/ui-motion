@@ -35,7 +35,9 @@ describe("pages in the browser", { skip: !cliRoots().length && "HyperFrames is n
     const film = await open(copy, { draw: true });
     try {
       const times = [0.13, 0.31, 0.47, 0.62, 0.78, 0.94].map((s) => s * film.duration), shots = [];
-      const shot = async (t) => { await film.seek(t); return film.page.screenshot({ encoding: "base64" }); };
+      // Drawn afresh each time: Chrome stretches the letters of a layer it already has, so their edges depend on where the film came from.
+      const redraw = () => { const h = document.documentElement; h.style.display = "none"; void h.offsetHeight; h.style.display = ""; };
+      const shot = async (t) => { await film.seek(t); await film.page.evaluate(redraw); return film.page.screenshot({ encoding: "base64" }); };
       for (const t of times) shots.push(await shot(t));
       for (const i of [4, 1, 3, 0]) assert.ok((await apart(film.page, shots[i], await shot(times[i]))) < 2e-4, `another picture at ${times[i].toFixed(2)} s when the film is not read in order`);
       assert.deepEqual(film.errors, []);
