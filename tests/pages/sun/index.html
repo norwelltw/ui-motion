@@ -1,0 +1,15 @@
+<!doctype html>
+<!-- A lamp that travels: the shadows, the light on the faces and the lamp seen in a chrome follow S.light. -->
+<html><head><meta charset="utf-8">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script><link rel="stylesheet" href="assets/kit/looks/swiss.css">
+<script src="assets/kit/motion.js"></script><script src="assets/kit/vendor/three.min.js"></script><script src="assets/kit/vendor/cannon.min.js"></script><script src="assets/kit/stage.js"></script>
+<style>body{margin:0}#film{position:relative;width:1920px;height:1080px}canvas{width:1920px;height:1080px}</style></head><body>
+<div id="film" data-composition-id="film" data-width="1920" data-height="1080" data-duration="4" data-fps="30"><canvas class="stage"></canvas></div><script>
+const S = Stage.film({ ground: "#f3e3c3", light: "sun" });
+S.start((S) => {
+  Object.assign(S.cam, { pitch: 40, high: 12 });
+  S.box(1.4, 3, 1.4, { color: "#f5b52e" }); S.ball(0.9, { z: 3.4, color: "#d9d9d9", matter: "chrome" });
+  S.tl.fromTo(S.light, { yaw: -70, pitch: 24 }, { yaw: 70, duration: 4, ease: "none" }, 0);
+  window.__timelines = { film: S.tl };
+});
+</script></body></html>

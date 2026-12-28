@@ -1,0 +1,15 @@
+<!doctype html>
+<!-- kPin: labels outside a camera that pushes, travels and leaves: on an element, on a point of a canvas, kept out of a band. -->
+<html><head><meta charset="utf-8">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script><script src="assets/kit/motion.js"></script>
+<style>body{margin:0}#film{position:relative;width:1920px;height:1080px;background:#fff;overflow:hidden}#cam{position:absolute;inset:0;transform-origin:960px 540px}
+#tank{position:absolute;left:700px;top:400px;width:200px;height:200px;background:#1d5fa8}.tag{font:600 40px/1.2 sans-serif;color:#111;white-space:nowrap}</style></head><body>
+<div id="film" data-composition-id="film" data-width="1920" data-height="1080" data-duration="6" data-fps="30"><div id="cam"><div id="tank"></div></div>
+<div class="tag" id="a">Tank</div><div class="tag" id="b">Valve</div><div class="tag" id="c">Water in</div></div><script>
+window.__timelines = window.__timelines || {};
+const tl = gsap.timeline({ paused: true }), cam = document.querySelector("#cam");
+const point = () => { const [x, y] = kSet("#tank", [1, 1]), s = +gsap.getProperty(cam, "scale"); return { x: 960 + (x - 960) * s + +gsap.getProperty(cam, "x"), y: 540 + (y - 540) * s + +gsap.getProperty(cam, "y") }; };
+kPin(tl, "#a", "#tank"); kPin(tl, "#b", point, { side: "right" }); kPin(tl, "#c", "#tank", { side: "bottom", keep: { bottom: 200 } });
+tl.to(cam, { scale: 1.8, duration: 2, ease: "power2.inOut" }, 0.5).to(cam, { y: 260, duration: 1 }, 2.5).to(cam, { x: 2600, duration: 1.2 }, 4);
+window.__timelines.film = tl;
+</script></body></html>

@@ -1,0 +1,17 @@
+<!doctype html><!-- Labels on turned cards, a line that wraps, a word already read, a sheet that slides under a title: what framing.mjs and words.mjs must say of them. -->
+<html><head><meta charset="utf-8"><script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<style>body{margin:0}#film{position:relative;width:1920px;height:1080px;overflow:hidden;background:#f4efe6;color:#14110f;font:700 60px sans-serif}
+.card{position:absolute;width:300px;height:160px;background:#14110f;color:#f4efe6;display:flex;align-items:center;justify-content:center;white-space:nowrap}
+.line{position:absolute;line-height:1.2;font-size:90px}#sheet{position:absolute;inset:0;background:#ffd23f}</style></head><body>
+<div data-hf-id="hf-al3f" id="film" data-composition-id="film" data-width="1920" data-height="1080" data-duration="2" data-fps="30">
+<div data-hf-id="hf-0n66" id="sheet"></div>
+<div data-hf-id="hf-gs93" class="card" id="fits" style="left:200px;top:120px;transform:rotate(-7deg)">Fits</div>
+<div data-hf-id="hf-amng" class="card" id="leaves" style="left:800px;top:120px;transform:rotate(-7deg)">Much too long</div>
+<div data-hf-id="hf-tohv" class="card" id="turned" style="left:1360px;top:120px;transform:perspective(900px) rotateY(30deg)"><span data-hf-id="hf-vd4o">Much too long</span></div>
+<div data-hf-id="hf-26h7" class="line" id="wraps" style="left:200px;top:420px;width:520px">Two lines<br data-hf-id="hf-x5px">of a title</div>
+<div data-hf-id="hf-fx35" class="line" id="past" data-read-by="0.3" style="left:200px;top:760px;color:#e8d9a0">Already read</div>
+<div data-hf-id="hf-6kyd" class="line" id="pale" style="left:1000px;top:760px;color:#e8d9a0">Never read</div>
+</div><script>
+const tl = gsap.timeline({ paused: true }); tl.fromTo("#sheet", { yPercent: 48 }, { yPercent: 42, duration: 2, ease: "none" }, 0);
+window.__timelines = { film: tl };
+</script></body></html>

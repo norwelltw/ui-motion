@@ -1,0 +1,55 @@
+// node tools/crowd.mjs : computes the crowd of marbles, frame by frame -> assets/crowd.bin
+// Born four for one on each touch of the big marble (a sphere solver: gravity, floor, letters, each other), thrown, held in the air, then sent home.
+import { readFileSync, writeFileSync } from "node:fs"; import { createRequire } from "node:module"; import { dirname, resolve } from "node:path";
+const dir = resolve(dirname(new URL(import.meta.url).pathname), "../assets"); globalThis.POINT_LANG = process.argv[2] || "en"; const file = process.argv[3] || "crowd.bin";
+(0, eval)(readFileSync(dir + "/letters.js", "utf8").replace("window.LETTERS=", "globalThis.LETTERS="));
+const S = createRequire(import.meta.url)(dir + "/score.js"), L = globalThis.LETTERS, { T, W, CX, R } = S;
+let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647), gauss = () => Math.sqrt(-2 * Math.log(rnd() + 1e-9)) * Math.cos(6.2832 * rnd());
+/* the outline of a glyph as segments, and how far a point is from it (negative inside) */
+const lines = {}; function outline(c) { return (lines[c] ||= L.g[c].p.map((k) => { const pts = []; let p; for (const s of k) { if (s[0] === "M" || s[0] === "L") pts.push((p = [s[1], s[2]])); else { const n = 8, q = p; for (let i = 1; i <= n; i++) { const u = i / n, v = 1 - u; pts.push(s[0] === "Q" ? [v * v * q[0] + 2 * u * v * s[1] + u * u * s[3], v * v * q[1] + 2 * u * v * s[2] + u * u * s[4]] : [v ** 3 * q[0] + 3 * v * v * u * s[1] + 3 * v * u * u * s[3] + u ** 3 * s[5], v ** 3 * q[1] + 3 * v * v * u * s[2] + 3 * v * u * u * s[4] + u ** 3 * s[6]]); } p = pts[pts.length - 1]; } } return pts; })); }
+function sdf(c, x, y) { let d = 1e9, w = 0; for (const pts of outline(c)) for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const a = pts[j], b = pts[i], ex = b[0] - a[0], ey = b[1] - a[1], u = Math.min(1, Math.max(0, ((x - a[0]) * ex + (y - a[1]) * ey) / (ex * ex + ey * ey || 1))); d = Math.min(d, Math.hypot(x - a[0] - ex * u, y - a[1] - ey * u)); if (a[1] <= y !== b[1] <= y) { const k = ex * (y - a[1]) - (x - a[0]) * ey; if (b[1] > a[1] ? k < 0 : k > 0) w += b[1] > a[1] ? 1 : -1; } } return w ? -d : d; }
+/* ---------- where each marble belongs: the letters of the name, packed */
+const r = 0.112, LAYERS = 4, homes = [], order = [0, 1, 2, 3, 1, 0, 3, 0, 1]; // red, cobalt, ink, green: the punctuation of the name is in ink
+W.name.g.forEach((g, gi) => { const s = g.s, h = r * Math.sqrt(3);
+  for (let l = 0; l < LAYERS; l++) for (let j = 0; ; j++) { const y = r + 0.01 + j * h + (l % 2) * h / 3; if (y > 4) break; for (let i = 0; i < g.w / (2 * r) + 2; i++) { const x = i * 2 * r + ((j + l) % 2) * r; if (sdf(g.c, x / s, y / s) * s < -r * 0.62 && !(g.c === "t" && y / s > 0.74)) homes.push({ x: g.x + x, y, z: g.z + (1.5 - l) * r * 1.68, k: order[gi], g: gi }); } }
+});  // the two dots are not made of marbles: a full stop comes home to each i
+const N = homes.length; console.log(N, "marbles");
+for (let i = N - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [homes[i], homes[j]] = [homes[j], homes[i]]; }
+/* ---------- a crowd is not a grid: a few big ones, many small ones; all the same size once home */
+const rad = Float64Array.from({ length: N }, () => { const u = rnd(); return r * (u < 0.05 ? 1.7 + 0.5 * rnd() : u < 0.2 ? 1.25 + 0.3 * rnd() : 0.72 + 0.35 * rnd()); }), rmax = Math.max(...rad);
+/* ---------- the letters they run into, as a grid of distances */
+const cell = 0.07, gx0 = W.more.x0 - 1, gw = Math.ceil((W.more.x1 - W.more.x0 + 2) / cell), gh = Math.ceil(4.2 / cell), grid = new Float32Array(gw * gh).fill(9);
+for (const g of W.more.g) for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) { const x = gx0 + i * cell, y = j * cell; if (x < g.x - 1 || x > g.x + g.w + 1) continue; let d = L.g[g.c].p.length ? sdf(g.c, (x - g.x) / g.s, y / g.s) * g.s : 9; for (const q of L.g[g.c].d) d = Math.min(d, Math.hypot(x - g.x - q[0] * g.s, y - q[1] * g.s) - q[2] * g.s); grid[j * gw + i] = Math.min(grid[j * gw + i], d); }
+const wall = (x, y) => { const u = (x - gx0) / cell, v = y / cell, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i >= gw - 1 || j >= gh - 1) return 9; const a = u - i, b = v - j, o = j * gw + i; return (grid[o] * (1 - a) + grid[o + 1] * a) * (1 - b) + (grid[o + gw] * (1 - a) + grid[o + gw + 1] * a) * b; };
+/* ---------- the solver */
+const FPS = 60, SUB = 6, dt = 1 / FPS / SUB, F = Math.round((T.end - T.more) * FPS) + 1, out = new Int16Array(N * F * 4), P = new Float64Array(N * 3), V = new Float64Array(N * 3), Q = new Float64Array(N * 3), born = new Float64Array(N).fill(1e9); let live = 0;
+const put = (f, i, x, y, z, s) => { const o = (f * N + i) * 4; out[o] = Math.round(((x - CX) / 32) * 32767); out[o + 1] = Math.round((y / 32) * 32767); out[o + 2] = Math.round((z / 32) * 32767); out[o + 3] = Math.round((s / 0.5) * 32767); };
+const spawn = (n, t) => { const m = S.marble(t), from = live; for (; live < Math.min(N, n); live++) { const i = live, par = from > 0 ? Math.floor(rnd() * from) : -1, a = rnd() * 6.2832, e = rnd(); let p = m, v = 2.2 + 3.4 * rnd(); 
+    if (par >= 0 && rnd() < 0.8) p = [P[par * 3], P[par * 3 + 1], P[par * 3 + 2]]; const s = p === m ? R * 0.7 : r * 0.25; P[i * 3] = p[0] + Math.cos(a) * s; P[i * 3 + 1] = Math.max(rad[i], p[1] + 0.1 * e); P[i * 3 + 2] = p[2] + Math.sin(a) * s; V[i * 3] = Math.cos(a) * v * 1.25; V[i * 3 + 1] = 4 + 5.5 * rnd(); V[i * 3 + 2] = Math.sin(a) * v * 0.8; born[i] = t; } };
+const h = 2 * rmax * 1.02, key = (x, y, z) => ((Math.floor(x / h) * 73856093) ^ (Math.floor(y / h) * 19349663) ^ (Math.floor(z / h) * 83492791)) & 32767, heads = new Int32Array(32768), next = new Int32Array(N);
+function stepOnce(t) {
+  const m = S.marble(t);
+  for (let i = 0; i < live; i++) { V[i * 3 + 1] -= 24 * dt; for (let a = 0; a < 3; a++) { Q[i * 3 + a] = P[i * 3 + a]; P[i * 3 + a] += V[i * 3 + a] * dt; } }
+  for (let it = 0; it < 3; it++) {
+    heads.fill(-1); for (let i = 0; i < live; i++) { const k = key(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); next[i] = heads[k]; heads[k] = i; }
+    for (let i = 0; i < live; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (let c = -1; c < 2; c++) for (let j = heads[key(x + a * h, y + b * h, z + c * h)]; j >= 0; j = next[j]) { if (j <= i) continue; const dx = P[j * 3] - P[i * 3], dy = P[j * 3 + 1] - P[i * 3 + 1], dz = P[j * 3 + 2] - P[i * 3 + 2], d2 = dx * dx + dy * dy + dz * dz; const rr = rad[i] + rad[j]; if (d2 >= rr * rr || d2 < 1e-12) continue; const d = Math.sqrt(d2), q = (rr - d) / d, mi = rad[i] ** 3, mj = rad[j] ** 3, a1 = (q * mj) / (mi + mj), a2 = (q * mi) / (mi + mj); P[i * 3] -= dx * a1; P[i * 3 + 1] -= dy * a1; P[i * 3 + 2] -= dz * a1; P[j * 3] += dx * a2; P[j * 3 + 1] += dy * a2; P[j * 3 + 2] += dz * a2; } }
+    for (let i = 0; i < live; i++) { const o = i * 3, r = rad[i]; let dx = P[o] - m[0], dy = P[o + 1] - m[1], dz = P[o + 2] - m[2], d = Math.hypot(dx, dy, dz); if (d < R + r && d > 1e-6) { const k = (R + r - d) / d; P[o] += dx * k; P[o + 1] += dy * k; P[o + 2] += dz * k; }
+      if (Math.abs(P[o + 2]) < 0.4 + r) { const w = wall(P[o], P[o + 1]); if (w < r) { const e = 0.03, nx = wall(P[o] + e, P[o + 1]) - wall(P[o] - e, P[o + 1]), ny = wall(P[o], P[o + 1] + e) - wall(P[o], P[o + 1] - e), l = Math.hypot(nx, ny) || 1, zz = 0.4 + r - Math.abs(P[o + 2]); if (zz < r - w) P[o + 2] += Math.sign(P[o + 2] || 1) * zz; else { P[o] += (nx / l) * (r - w); P[o + 1] += (ny / l) * (r - w); } } }
+      if (P[o + 1] < r) P[o + 1] = r; P[o] = Math.min(CX + 15, Math.max(CX - 15, P[o])); P[o + 2] = Math.min(8.5, Math.max(-6, P[o + 2])); } }
+  for (let i = 0; i < live; i++) { const o = i * 3, r = rad[i], vy = V[o + 1]; for (let a = 0; a < 3; a++) V[o + a] = (P[o + a] - Q[o + a]) / dt; if (P[o + 1] < r + 0.004) { if (vy < -1.2) V[o + 1] = -vy * 0.52; V[o] *= 0.995; V[o + 2] *= 0.995; } const s = Math.hypot(V[o], V[o + 1], V[o + 2]); if (s > 16) for (let a = 0; a < 3; a++) V[o + a] *= 16 / s; } }
+const kf = Math.round((T.kick - T.more) * FPS), counts = [4, 16, 64, 256, 1024, N, N];
+for (let f = 0; f <= kf; f++) { const t = T.more + f / FPS; if (f % 30 === 0) { const b = f / 30; spawn(counts[b], t); if (b > 0) for (let i = 0; i < live; i++) if (P[i * 3 + 1] < 0.6 && born[i] < t) V[i * 3 + 1] += 3.2 + 2.6 * rnd(); }
+  for (let i = 0; i < N; i++) { const a = f / FPS + T.more - born[i]; put(f, i, i < live ? P[i * 3] : CX, i < live ? P[i * 3 + 1] : 0, i < live ? P[i * 3 + 2] : 0, a >= 0 && i < live ? rad[i] * S.smooth(a * 7) : 0); }
+  for (let s = 0; s < SUB; s++) stepOnce(t + s * dt); }
+/* ---------- thrown, held, sent home */
+const start = P.slice(), air = [], box = (x, y, z) => [[-1, 3.3, 23.5], [-10, 3, 23], [-3.6, 3.4, 28.5]].some(([ex, ey, ez]) => { const u = (ez - 5.2) / (ez - z), a = ex + (x - CX - ex) * u, b = ey + (y - ey) * u; return (a / 14.2) ** 2 + ((b - 4.05) / 2.35) ** 2 < 1; }), // the clear field round the words, from every place the camera passes
+   inHero = (x, y) => Math.hypot(x - S.FROZEN[0], y - S.FROZEN[1]) < 1.5;
+for (let i = 0; i < N; i++) { let p; for (let k = 0; k < 60; k++) { p = [start[i * 3] + gauss() * 3.0, 0.5 + 10.5 * Math.pow(rnd(), 1.15), start[i * 3 + 2] + gauss() * 3.4]; if (p[2] > 13) p[2] = 13; if (!box(...p) && !(inHero(p[0], p[1]) && p[2] > 1.5)) break; } air.push(p); }
+const go = homes.map((q, i) => T.tidy + 0.15 + 0.75 * ((q.x - W.name.x0) / (W.name.x1 - W.name.x0)) + 0.4 * (q.y / 4) + 0.16 * rnd()), took = homes.map(() => 0.72 + 0.22 * rnd());
+for (let f = kf + 1; f < F; f++) { const t = T.more + f / FPS, u = S.out(S.seg(t, T.kick, T.freeze + 0.10), 2.2);
+  for (let i = 0; i < N; i++) { let size = rad[i]; const a = air[i], q = homes[i], s0 = [start[i * 3], start[i * 3 + 1], start[i * 3 + 2]]; let p = [0, 1, 2].map((k) => s0[k] + (a[k] - s0[k]) * u); 
+    if (t > go[i]) { const v = S.seg(t, go[i], go[i] + took[i]), e = v * v * (3 - 2 * v), sw = Math.sin(Math.PI * v); size += (r - size) * e; p = p.map((c, k) => c + ([q.x, q.y, q.z][k] - c) * e); p[1] += sw * 0.9; p[2] += sw * (1.6 + (i % 5) * 0.3); }
+    if (t > go[i] + took[i]) { for (const [n, k] of [[0, 0.10], [1, 0.10]]) { const z = S.FINAL[n + 1], d = Math.hypot(q.x - z.x, q.y - z.y), w = t - z.t - d / 26; if (w > 0) p[1] -= k * Math.exp(-d * 0.75) * 1.6 * Math.exp(-8 * w) * Math.sin(Math.min(Math.PI, w * 24)); } const d = Math.hypot(q.x - S.nameDot[0], q.y - S.nameDot[1]), w = t - T.dot - d / 24; if (w > 0) p[1] += (0.05 + 0.045 * q.y) * Math.exp(-5 * w) * Math.sin(Math.min(Math.PI, w * 13)); p[1] += S.jump(q.x, q.y, t); }
+    put(f, i, p[0], p[1], p[2], size); } }
+const head = Buffer.alloc(16); head.writeUInt32LE(N, 0); head.writeUInt32LE(F, 4); head.writeUInt32LE(Math.round(T.more * 1000), 8); const tn = Buffer.alloc(Math.ceil(N / 4) * 4); homes.forEach((q, i) => (tn[i] = q.k));
+writeFileSync(`${dir}/${file}`, Buffer.concat([head, tn, Buffer.from(out.buffer)])); console.log(F, "frames", ((out.byteLength + 16) / 1e6).toFixed(1), "MB");

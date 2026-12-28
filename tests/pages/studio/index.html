@@ -1,0 +1,18 @@
+<!doctype html>
+<!-- kit/studio.js: a printed sheet, a turned enamel pot and a word, photographed. The paper changes colour on a frame. -->
+<html><head><meta charset="utf-8">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script><link rel="stylesheet" href="assets/kit/looks/swiss.css">
+<script src="assets/kit/motion.js"></script><script src="assets/kit/vendor/three.min.js"></script><script src="assets/kit/stage.js"></script><script src="assets/kit/studio.js"></script>
+<style>body{margin:0}#film{position:relative;width:1920px;height:1080px;overflow:hidden}canvas{position:absolute;inset:0;width:100%;height:100%}</style></head><body>
+<div id="film" data-composition-id="film" data-start="0" data-width="1920" data-height="1080" data-duration="2"><canvas class="stage"></canvas></div>
+<script>
+const look = Studio.look({ paper: "#ffab00" }), S = Stage.film({ camera: Studio.camera({ look, passes: 16 }) });
+S.start(async () => {
+  Object.assign(S.cam, { y: 2.2, pitch: 6, high: 8 });
+  const pot = S.turned([[0, 0], [1.2, 0], [1.4, 0.3], [1.4, 2], [0, 2.4]], { x: 3.4, material: Studio.matter("enamel", "#d01507") });
+  S.word("Pot", { size: 1.4, x: -3.6, material: Studio.matter("satin", "#ffffff") });
+  const sheet = { id: "bar", plane: "wall", rect: [-9, 4.3, -5, 5.3], draw: (g) => { g.fillStyle = "#0a0a0e"; g.fillRect(-9, 4.3, 4, 1); } };
+  S.frame((t) => { const f = Math.round(t * 30) / 30; look.paper = f < 1 ? "#ffab00" : "#1531e6"; look.print = f < 1 ? sheet : null; look.feet = [{ at: pot, hex: "#d01507" }]; });
+  window.__timelines = { film: S.tl };
+});
+</script></body></html>

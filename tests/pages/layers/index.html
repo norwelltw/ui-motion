@@ -1,0 +1,29 @@
+<!doctype html>
+<!-- A canvas made of whole layers and never cleared: a drawn background under words that move, then a vignette, a texture and a mist you see through. -->
+<html><head><meta charset="utf-8"><script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<style>body{margin:0}#film{position:relative;width:1920px;height:1080px;overflow:hidden}canvas{position:absolute;left:0;top:0;width:1920px;height:1080px}</style></head><body>
+<div id="film" data-composition-id="film" data-width="1920" data-height="1080" data-duration="2" data-fps="30"><canvas id="world" width="1920" height="1080"></canvas></div><script>
+const g = document.querySelector("canvas").getContext("2d"), layer = (w, h, draw) => { const c = Object.assign(document.createElement("canvas"), { width: w, height: h }); draw(c.getContext("2d")); return c; };
+const back = layer(960, 540, (s) => { s.fillStyle = "#f3eee2"; s.fillRect(0, 0, 960, 540); s.fillStyle = "#dcd2bd"; s.fillRect(0, 400, 960, 140); });
+const front = layer(1920, 1080, (s) => { s.fillStyle = "#24402f"; s.fillRect(0, 820, 1920, 260); });        // a hedge: hides what is behind it, and nothing above
+const mist = g.createLinearGradient(0, 0, 1920, 0); mist.addColorStop(0, "transparent"); mist.addColorStop(0.5, "#fff0"); mist.addColorStop(1, "rgba(20, 10, 0, 0.6)");
+const wall = g.createLinearGradient(0, 0, 0, 1080); wall.addColorStop(0, "#c33"); wall.addColorStop(1, "rgb(90 20 20)");
+const shine = g.createLinearGradient(1350, 0, 1800, 0); shine.addColorStop(0, "#111"); shine.addColorStop(1, "transparent");
+const grain = g.createPattern(layer(8, 8, (s) => { s.fillStyle = "rgba(0,0,0,.08)"; s.fillRect(0, 0, 4, 4); }), "repeat"), paper = g.createPattern(layer(8, 8, (s) => { s.fillStyle = "#eee"; s.fillRect(0, 0, 8, 8); }), "repeat");
+const tl = gsap.timeline({ paused: true });
+function draw() {
+  g.globalAlpha = 1; g.drawImage(back, 0, 0, 1920, 1080);
+  g.font = "bold 120px Arial"; g.fillStyle = "#111";
+  g.fillText("MOVES", 100 + 300 * tl.time(), 200);
+  g.fillText("STAYS", 1200, 200);
+  g.fillText("HEDGE", 1200, 1000);
+  g.fillText("WALL", 100, 640); g.fillStyle = wall; g.fillRect(60, 500, 460, 180);
+  g.fillStyle = "#111"; g.fillText("SHEET", 700, 640); g.fillStyle = paper; g.fillRect(660, 500, 560, 180);
+  g.fillStyle = shine; g.fillText("SHINE", 1350, 640);
+  g.drawImage(front, 0, 0);
+  g.fillStyle = mist; g.fillRect(0, 0, 1920, 1080); g.fillStyle = grain; g.fillRect(0, 0, 1920, 1080);
+  g.globalAlpha = 0.2; g.drawImage(back, 0, 0, 1920, 1080);
+}
+tl.to({}, { duration: 2, onUpdate: draw }, 0); draw();
+window.__timelines = { film: tl };
+</script></body></html>

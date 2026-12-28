@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>Marrow</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js" integrity="sha384-sG0Hv1tP1lZCk9KQmrIbY/XNwi+OY84GQqhMscbnsoBFqAz8KNCil1kvfL3Hbbk2" crossorigin="anonymous"></script>
+    <script src="assets/kit/motion.js"></script>
+    <script src="assets/kit/vendor/three.min.js"></script>
+    <script src="lang.js"></script>
+    <style>
+      @font-face { font-family: "Fraunces"; src: url("assets/kit/fonts/fraunces-latin.woff2") format("woff2"); font-weight: 300 700; }
+      @font-face { font-family: "Hanken Grotesk"; src: url("assets/kit/fonts/hanken-grotesk-latin.woff2") format("woff2"); font-weight: 400 700; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: #05080f; }
+      #film { position: relative; width: 1920px; height: 1080px; overflow: hidden; }
+      canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+      #words > div { position: absolute; white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
+      .ln { display: block; overflow: hidden; padding: 0 0.12em 0.2em 0; margin-bottom: -0.2em; }
+      .ln > span { display: block; }
+      .title { font: 560 168px/0.98 "Fraunces", serif; font-variation-settings: "opsz" 144; letter-spacing: -0.022em; color: #fff1da; filter: drop-shadow(0 4px 30px rgba(2, 6, 18, 0.65)); }
+      .sleep { left: 104px; top: 72px; }
+      .bed { left: 104px; top: 84px; font-size: 190px; }
+      .wake { left: 104px; top: 72px; }
+      .title.wake { color: #111c3b; filter: drop-shadow(0 0 26px rgba(255, 240, 222, 0.55)); }
+      .arr.time { color: #111c3b; text-shadow: 0 0 18px rgba(255, 240, 222, 0.8); }
+      .arr.time b { color: #8c1424; }
+      .mark { right: 104px; top: 84px; font: 600 72px/1 "Fraunces", serif; font-variation-settings: "opsz" 144; color: #fff1da; filter: drop-shadow(0 2px 18px rgba(2, 6, 18, 0.8)); }
+      .time { font: 500 50px/1 "Hanken Grotesk", sans-serif; color: #fff1da; text-shadow: 0 2px 24px rgba(2, 6, 18, 0.8); }
+      .time b { font-weight: 700; margin-right: 18px; color: #ffd39a; }
+      .dep { text-shadow: 0 0 10px rgba(2, 6, 18, 0.95), 0 0 30px rgba(2, 6, 18, 0.8); }
+      .dep { left: 112px; top: 440px; }
+      .arr { left: 112px; top: 440px; }
+      .clock { right: 104px; top: 72px; font: 500 200px/1 "Hanken Grotesk", sans-serif; letter-spacing: -0.035em; color: #fff1da; text-shadow: 0 4px 46px rgba(2, 6, 18, 0.7); }
+      .name { left: 0; width: 1920px; top: 70px; text-align: center; font: 600 420px/1 "Fraunces", serif; font-variation-settings: "opsz" 144; letter-spacing: -0.03em; color: #111c3b; }
+      .name { height: 470px; overflow: hidden; }
+      .name > span { display: block; }
+      .date { left: 0; width: 1920px; top: 836px; text-align: center; font: 700 80px/1 "Hanken Grotesk", sans-serif; letter-spacing: -0.02em; color: #111c3b; }
+      .route { left: 0; width: 1920px; top: 944px; text-align: center; font: 700 64px/1 "Hanken Grotesk", sans-serif; color: #111c3b; }
+    </style>
+  </head>
+  <body>
+    <div id="film" data-composition-id="film" data-start="0" data-duration="15" data-width="1920" data-height="1080" data-fps="60">
+      <!-- ui-motion:sound (written by scripts/sound.mjs from the kCue marks: change the cues, then run it again) -->
+      <audio id="music" data-timeline-role="music" class="clip" src="assets/music/bed.wav" data-start="0" data-duration="15" data-volume="1.096" data-automation="{&quot;version&quot;:1,&quot;lanes&quot;:[{&quot;target&quot;:&quot;volume&quot;,&quot;points&quot;:[{&quot;t&quot;:0,&quot;v&quot;:1},{&quot;t&quot;:2.457,&quot;v&quot;:1},{&quot;t&quot;:2.517,&quot;v&quot;:0.631},{&quot;t&quot;:2.617,&quot;v&quot;:0.631},{&quot;t&quot;:2.867,&quot;v&quot;:1},{&quot;t&quot;:4.957,&quot;v&quot;:1},{&quot;t&quot;:5.017,&quot;v&quot;:0.631},{&quot;t&quot;:5.117,&quot;v&quot;:0.631},{&quot;t&quot;:5.367,&quot;v&quot;:1},{&quot;t&quot;:7.707,&quot;v&quot;:1},{&quot;t&quot;:7.767,&quot;v&quot;:0.631},{&quot;t&quot;:7.867,&quot;v&quot;:0.631},{&quot;t&quot;:8.117,&quot;v&quot;:1},{&quot;t&quot;:9.707,&quot;v&quot;:1},{&quot;t&quot;:9.767,&quot;v&quot;:0.631},{&quot;t&quot;:9.867,&quot;v&quot;:0.631},{&quot;t&quot;:10.117,&quot;v&quot;:1},{&quot;t&quot;:11.957,&quot;v&quot;:1},{&quot;t&quot;:12.017,&quot;v&quot;:0.631},{&quot;t&quot;:12.117,&quot;v&quot;:0.631},{&quot;t&quot;:12.367,&quot;v&quot;:1}]}]}" data-fade-in="0.25" data-fade-out="1.2" data-track-index="40"></audio>
+      <audio id="sfx-1" class="clip" src="assets/sfx/01-night.wav" data-start="0" data-duration="9" data-volume="0.125" data-fade-in="0.8" data-fade-out="1" data-track-index="41"></audio>
+      <audio id="sfx-2" class="clip" src="assets/sfx/02-cloth.wav" data-start="2.512" data-duration="0.709" data-volume="0.708" data-track-index="42"></audio>
+      <audio id="sfx-3" class="clip" src="assets/sfx/03-metal.wav" data-start="5.012" data-duration="0.59" data-volume="0.509" data-track-index="42"></audio>
+      <audio id="sfx-4" class="clip" src="assets/sfx/04-cloth.wav" data-start="7.762" data-duration="0.91" data-volume="0.844" data-track-index="42"></audio>
+      <audio id="sfx-5" class="clip" src="assets/sfx/05-wind.wav" data-start="7.8" data-duration="1.6" data-volume="0.151" data-fade-in="0.4" data-fade-out="0.4" data-track-index="43"></audio>
+      <audio id="sfx-6" class="clip" src="assets/sfx/06-cloth.wav" data-start="9.762" data-duration="0.69" data-volume="0.445" data-track-index="41"></audio>
+      <audio id="sfx-7" class="clip" src="assets/sfx/07-birds.wav" data-start="10.5" data-duration="4.5" data-volume="0.088" data-fade-in="0.8" data-fade-out="1" data-track-index="41"></audio>
+      <audio id="sfx-8" class="clip" src="assets/sfx/08-cloth.wav" data-start="12.012" data-duration="0.696" data-volume="0.734" data-track-index="42"></audio>
+      <!-- /ui-motion:sound -->
+      <canvas id="stage"></canvas>
+      <div id="words"></div>
+    </div>
+    <script>window.__timelines = window.__timelines || {};</script>
+    <script src="world.js"></script>
+    <script src="shaders.js"></script>
+    <script src="train.js"></script>
+    <script src="words.js"></script>
+    <script src="film.js"></script>
+  </body>
+</html>

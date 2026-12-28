@@ -1,0 +1,24 @@
+<!doctype html>
+<!-- A picture that is the top of a thing: cut in two with it, each half keeps its part. On the right, the same picture round a jar. -->
+<html><head><meta charset="utf-8">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script><link rel="stylesheet" href="assets/kit/looks/swiss.css">
+<script src="assets/kit/motion.js"></script><script src="assets/kit/vendor/three.min.js"></script><script src="assets/kit/paper.js"></script><script src="assets/kit/stage.js"></script>
+<style>body{margin:0}#film{position:relative;width:1920px;height:1080px}canvas{width:1920px;height:1080px}</style></head><body>
+<div id="film" data-composition-id="film" data-width="1920" data-height="1080" data-duration="4" data-fps="30"><canvas class="stage"></canvas></div><script>
+const S = Stage.film({ ground: "#c8c2b4", light: "studio", passes: 16 });
+const halves = Object.assign(document.createElement("canvas"), { width: 1600, height: 900 }), g = halves.getContext("2d");
+g.fillStyle = "#d02020"; g.fillRect(0, 0, 800, 900); g.fillStyle = "#2040d0"; g.fillRect(800, 0, 800, 900); g.fillStyle = "#108040"; g.fillRect(0, 0, 340, 900); // the green edge: out of a square seen from the middle
+S.start((S) => {
+  const { cam, tl } = S, whole = [0, 0, 100, 100], look = { of: whole }, o = { size: 5, depth: 0.8, bevel: 0.15, face: halves, color: "#e8a33d", rx: -90, y: 0.4, x: -3.5 };
+  Object.assign(cam, { y: 0, pitch: 89.9, high: 9 });
+  const left = S.solid({ path: "M50 0A50 50 0 0 0 50 100Z", ...look }, o), right = S.solid({ path: "M50 0A50 50 0 0 1 50 100Z", ...look }, o);
+  const jar = S.turned([[0, 0], [1.2, 0], [1.2, 3.2], [0, 3.2]], { x: 4.5, y: 1.2, rx: -90, color: "#f4f0e6" });
+  S.wrap(jar, halves, { r: 1.2, h: 1.8, arc: 150 });
+  const tile = S.solid({ path: "M0 0H100V100H0Z" }, { size: 1.4, depth: 0.3, bevel: 0, face: halves, view: [0.1, 0.5, 4], x: 6.6, z: -3, rx: -90, y: 0.2 });
+  S.marker("M0 0H200", { pen: { width: 40, color: "#101010", shake: 0, dry: 0 }, w: 1.2, in: tile, y: 0.45, z: 0.17 }); // written on a thing that stands anywhere
+  const plate = S.solid({ path: "M0 0H160V90H0Z" }, { size: 1.8, depth: 0.2, bevel: 0, face: halves, x: 1, z: 2.8, rx: -90, y: 0.1 });
+  S.morph(plate, { path: "M0 0H80V80H0Z" }, 1, 0.5, { size: 1.8 }); // half as wide: the picture under it does not move
+  tl.to(left, { x: -4.3, duration: 0.5 }, 1).to(right, { x: -2.7, duration: 0.5 }, 1);
+  window.__timelines = { film: tl };
+});
+</script></body></html>

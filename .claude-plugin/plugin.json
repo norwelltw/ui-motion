@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "ui-motion",
+  "version": "3.0.0",
+  "description": "Your coding agent directs, animates and scores the film: product launches, company results, moving type, explainers, logos, interface loops. Every render is measured, then judged, before you see it.",
+  "author": {
+    "name": "Norwell",
+    "url": "https://x.com/norwell_tw"
+  },
+  "homepage": "https://github.com/norwelltw/ui-motion",
+  "repository": "https://github.com/norwelltw/ui-motion",
+  "license": "MIT",
+  "keywords": [
+    "motion-graphics",
+    "motion-design",
+    "product-film",
+    "kinetic-type",
+    "3d",
+    "data-film",
+    "explainer",
+    "logo-sting",
+    "sound-design",
+    "hyperframes",
+    "gsap",
+    "threejs"
+  ]
+}

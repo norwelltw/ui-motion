@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Voice timing</title>
+<style>
+:root { --bg:#1b1d22; --panel:#24272e; --line:#3a3f4a; --text:#eceef2; --soft:#a3a9b6; --word:#39404e; --on:#f5b83d; --moved:#6fc3a4; font:15px/1.4 system-ui,sans-serif; color-scheme:dark }
+* { box-sizing:border-box } body { margin:0; height:100vh; height:100dvh; display:flex; flex-direction:column; background:var(--bg); color:var(--text) }
+header { display:flex; align-items:center; gap:16px; padding:10px 16px; border-bottom:1px solid var(--line) } h1 { font-size:16px; font-weight:600; margin:0; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+button { font:inherit; color:var(--text); background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:7px 13px; cursor:pointer } button:hover { border-color:var(--soft) } button:focus-visible, input:focus-visible, canvas:focus-visible { outline:2px solid var(--on); outline-offset:2px }
+button.main { background:var(--on); border-color:var(--on); color:#1b1d22; font-weight:600 } button:disabled { opacity:.45; cursor:default }
+.two { display:flex } .two button { border-radius:0 } .two button:first-child { border-radius:6px 0 0 6px } .two button:last-child { border-radius:0 6px 6px 0; border-left:0 } .two [aria-pressed=true] { background:var(--text); color:var(--bg) }
+#stage { flex:1; min-height:0; display:grid; place-items:center; position:relative; overflow:hidden } #stage iframe { border:0; background:#000; position:absolute; transform-origin:0 0 }
+#bar { display:flex; align-items:center; gap:14px; padding:10px 16px; border-top:1px solid var(--line); flex-wrap:wrap } #time { font-variant-numeric:tabular-nums; min-width:9ch } label { color:var(--soft) } input[type=number] { width:80px; font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:6px 8px }
+#picked { margin-left:auto; color:var(--soft) } #picked b { color:var(--text) }
+#wave { overflow-x:auto; background:var(--panel); border-top:1px solid var(--line) } canvas { display:block; height:190px; touch-action:pan-x; cursor:default }
+footer { padding:8px 16px 12px; color:var(--soft); font-size:13px } kbd { font:inherit; color:var(--text); border:1px solid var(--line); border-radius:4px; padding:0 5px }
+#said { color:var(--moved) } #said.bad { color:#ff8d7a }
+</style>
+</head>
+<body>
+<header><h1 id="name"></h1><span id="said" role="status"></span>
+  <div class="two" role="group" aria-label="Timing shown"><button id="heard" aria-pressed="false">As heard</button><button id="mine" aria-pressed="true">As edited</button></div>
+  <button id="save" class="main" disabled>Save</button></header>
+<div id="stage"><iframe id="film" title="The film"></iframe></div>
+<div id="bar"><button id="play">Play</button><button id="loop" aria-pressed="false">Loop the line</button><span id="time">0.00 s</span>
+  <label>Voice starts at <input id="at" type="number" min="0" step="0.05"> s</label><label>Zoom <input id="zoom" type="range" min="60" max="500" value="170"></label><span id="picked"></span></div>
+<div id="wave"><canvas id="c" tabindex="0" aria-label="The words on the sound. Arrow keys move the chosen word."></canvas></div>
+<footer>Drag a word's left edge to where it starts. <kbd>Space</kbd> play, <kbd>Tab</kbd> next word, <kbd>←</kbd> <kbd>→</kbd> move it by 10 ms (<kbd>Shift</kbd>: 50), <kbd>Enter</kbd> hear it alone, <kbd>Ctrl Z</kbd> undo.</footer>
+<script>
+const D = /*DATA*/null, $ = (id) => document.getElementById(id), c = $("c"), g = c.getContext("2d"), frame = $("film");
+let v = structuredClone(D.voice), pick = -1, mine = true, dirty = false, peaks = null, buffer, ctx, node = null, from = 0, t0 = 0, stopAt = null, looping = false, pos = 0, undo = [], ready = false;
+const H = 190, TOP = 26, BOX = 40, px = () => +$("zoom").value;
+$("zoom").value = innerWidth / v.duration; $("name").textContent = D.name; $("at").value = v.at;
+
+// the film, at its own size, scaled to the room there is
+function fit() { const r = $("stage").getBoundingClientRect(), k = Math.min(r.width / D.size.width, r.height / D.size.height) * 0.96; Object.assign(frame.style, { width: D.size.width + "px", height: D.size.height + "px", transform: `scale(${k})`, left: (r.width - D.size.width * k) / 2 + "px", top: (r.height - D.size.height * k) / 2 + "px" }); }
+addEventListener("resize", () => { fit(); draw(); }); fit();
+const seek = (t) => { try { if (ready) frame.contentWindow.__player.renderSeek(Math.min(t, frame.contentWindow.__player.getDuration() - 0.001)); } catch {} };
+function load() { ready = false; frame.src = D.film; const wait = setInterval(() => { try { if (frame.contentWindow.__player?.renderSeek && Object.keys(frame.contentWindow.__timelines || {}).length) { clearInterval(wait); ready = true; seek(v.at + pos); } } catch {} }, 100); }
+const words = () => mine ? v.words : v.words.map((w) => w.heard ? { ...w, start: w.heard[0], end: w.heard[1] } : w);
+const say = (text, bad) => { $("said").textContent = text; $("said").className = bad ? "bad" : ""; };
+async function send(path) { const r = await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ at: v.at, words: words() }) }); if (!r.ok) throw new Error(await r.text()); return r.json(); }
+let later; const refresh = () => { clearTimeout(later); later = setTimeout(async () => { try { await send("/show"); load(); } catch (e) { say(e.message, true); } }, 350); };
+function changed() { dirty = true; $("save").disabled = false; say(""); refresh(); draw(); }
+
+function draw() {
+  const W = Math.max(c.parentNode.clientWidth, Math.ceil(v.duration * px())), r = devicePixelRatio || 1, list = words();
+  if (c.width !== W * r) { c.width = W * r; c.height = H * r; c.style.width = W + "px"; }
+  g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, W, H); g.font = "14px system-ui,sans-serif"; g.textBaseline = "middle";
+  g.fillStyle = "#a3a9b6"; const step = px() > 250 ? 0.5 : 1; for (let t = Math.ceil(v.at / step) * step; t <= v.at + v.duration; t += step) { const x = (t - v.at) * px(); g.fillRect(x, 0, 1, 7); g.fillText(t.toFixed(step < 1 ? 1 : 0) + " s", x + 4, 11); }
+  if (peaks) { g.fillStyle = "#6d7686"; const mid = TOP + BOX + 60; for (let x = 0; x < W; x++) { const a = Math.floor((x / px()) * 200), b = Math.max(a + 1, Math.floor(((x + 1) / px()) * 200)); let m = 0; for (let i = a; i < b && i < peaks.length; i++) m = Math.max(m, peaks[i]); if (a < peaks.length) g.fillRect(x, mid - m * 52, 1, Math.max(1, m * 104)); } }
+  list.forEach((w, i) => { const x = w.start * px(), l = Math.max(4, (w.end - w.start) * px() - 2), on = i === pick; g.fillStyle = on ? "#f5b83d" : "#39404e"; g.beginPath(); g.roundRect(x, TOP, l, BOX - 6, 4); g.fill(); g.fillStyle = v.words[i].heard ? "#6fc3a4" : on ? "#f5b83d" : "#7d8698"; g.fillRect(x, TOP, 2, H - TOP); g.save(); g.beginPath(); g.rect(x, TOP, l, BOX); g.clip(); g.fillStyle = on ? "#1b1d22" : "#eceef2"; g.fillText(w.text, x + 7, TOP + 18); g.restore(); });
+  g.fillStyle = "#fff"; g.fillRect(pos * px() - 1, 0, 2, H);
+  $("time").textContent = (v.at + pos).toFixed(2) + " s"; const w = list[pick]; $("picked").innerHTML = ""; if (w) { const b = document.createElement("b"); b.textContent = w.text; $("picked").append(b, ` said at ${(v.at + w.start).toFixed(2)} s` + (v.words[pick].heard ? `, moved by ${Math.round((v.words[pick].start - v.words[pick].heard[0]) * 1000)} ms` : "")); }
+}
+
+function stop() { if (node) { node.onended = null; node.stop(); node = null; } $("play").textContent = "Play"; }
+function play(a, b = null) { stop(); if (!buffer) return; ctx.resume(); node = ctx.createBufferSource(); node.buffer = buffer; node.connect(ctx.destination); from = a; stopAt = b; t0 = ctx.currentTime; node.start(0, a, b == null ? undefined : b - a); $("play").textContent = "Pause"; node.onended = () => { node = null; if (looping) { const l = line(); play(l[0], l[1]); } else stop(); }; tick(); }
+function tick() { if (!node) return; pos = Math.min(v.duration, from + ctx.currentTime - t0 - (ctx.outputLatency || 0)); if (pos < from) pos = from; seek(v.at + pos); draw(); const x = pos * px(), s = c.parentNode; if (x < s.scrollLeft || x > s.scrollLeft + s.clientWidth - 60) s.scrollLeft = x - 80; requestAnimationFrame(tick); }
+function line() { const i = pick < 0 ? Math.max(0, words().findLastIndex((w) => w.start <= pos + 0.01)) : pick, l = v.lines.find((l) => i >= l.from && i <= l.to) || v.lines[0], w = words(); return [Math.max(0, w[l.from].start - 0.15), Math.min(v.duration, w[l.to].end + 0.2)]; }
+const go = (t) => { pos = Math.max(0, Math.min(v.duration, t)); seek(v.at + pos); draw(); };
+
+// a word's start pushes the end of the one before when they touch; words never cross
+function move(i, t, keep = undo.at(-1)) {
+  const w = v.words, a = i ? w[i - 1] : null, touch = a && Math.abs(keep.words[i - 1].end - keep.words[i].start) < 0.03;
+  t = Math.max(a ? a.start + 0.03 : 0, Math.min(w[i].end - 0.03, t)); if (!w[i].heard) w[i].heard = [w[i].start, w[i].end];
+  w[i].start = +t.toFixed(3); if (a && (touch || a.end > t)) { if (!a.heard) a.heard = [a.start, a.end]; a.end = w[i].start; }
+}
+const remember = () => { undo.push(structuredClone(v)); if (undo.length > 200) undo.shift(); };
+const at = (e) => (e.clientX - c.getBoundingClientRect().left) / px();
+let drag = null;
+c.addEventListener("pointerdown", (e) => {
+  const t = at(e), w = words(), near = w.map((x, i) => [Math.abs(x.start - t) * px(), i]).sort((a, b) => a[0] - b[0])[0]; c.focus();
+  if (mine && near[0] < 8) { pick = near[1]; remember(); drag = { i: pick, moved: false }; c.setPointerCapture(e.pointerId); draw(); return; }
+  const y = e.clientY - c.getBoundingClientRect().top, i = w.findIndex((x) => t >= x.start && t < x.end); pick = y < TOP + BOX ? i : pick; stop(); go(pick === i && i >= 0 && y < TOP + BOX ? w[i].start : t);
+});
+c.addEventListener("pointermove", (e) => { if (drag) { drag.moved = true; move(drag.i, at(e)); pos = v.words[drag.i].start; draw(); } else c.style.cursor = mine && words().some((x) => Math.abs(x.start - at(e)) * px() < 8) ? "ew-resize" : "default"; });
+c.addEventListener("pointerup", () => { if (!drag) return; if (drag.moved) changed(); else undo.pop(); go(v.words[drag.i].start); drag = null; });
+addEventListener("keydown", (e) => {
+  if (e.target.matches("input")) return; const k = e.key;
+  if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === "z") { e.preventDefault(); const u = undo.pop(); if (u) { v = u; $("at").value = v.at; changed(); } return; }
+  if (k === " ") { e.preventDefault(); $("play").click(); }
+  else if (e.target !== c) return;
+  else if (k === "Tab") { const n = pick + (e.shiftKey ? -1 : 1); if (n < 0 || n >= v.words.length) return; e.preventDefault(); pick = n; stop(); go(words()[pick].start); const s = c.parentNode, x = words()[pick].start * px(); if (x < s.scrollLeft + 40 || x > s.scrollLeft + s.clientWidth - 120) s.scrollLeft = x - 120; }
+  else if ((k === "ArrowLeft" || k === "ArrowRight") && pick >= 0 && mine) { e.preventDefault(); remember(); move(pick, v.words[pick].start + (k === "ArrowLeft" ? -1 : 1) * (e.shiftKey ? 0.05 : 0.01)); changed(); go(v.words[pick].start); }
+  else if (k === "Enter" && pick >= 0) { e.preventDefault(); const w = words()[pick]; play(w.start, w.end); }
+});
+$("play").onclick = () => { if (node) return stop(); if (looping) return play(...line()); play(pos >= v.duration - 0.05 ? 0 : pos); };
+$("loop").onclick = () => { looping = !looping; $("loop").setAttribute("aria-pressed", looping); $("loop").style.borderColor = looping ? "var(--on)" : ""; if (looping) play(...line()); };
+$("zoom").oninput = draw; $("at").onchange = () => { const n = +$("at").value; if (!(n >= 0)) return ($("at").value = v.at); remember(); v.at = n; changed(); };
+const view = (m) => { mine = m; $("mine").setAttribute("aria-pressed", m); $("heard").setAttribute("aria-pressed", !m); refresh(); draw(); };
+$("mine").onclick = () => view(true); $("heard").onclick = () => view(false);
+$("save").onclick = async () => { view(true); try { v = await send("/save"); dirty = false; $("save").disabled = true; say("Saved. Run sound.mjs again before the render."); } catch (e) { say(e.message, true); } };
+addEventListener("beforeunload", (e) => { if (dirty) e.preventDefault(); });
+load(); draw();
+(async () => { ctx = new AudioContext(); buffer = await ctx.decodeAudioData(await (await fetch("/voice.wav")).arrayBuffer()); const x = buffer.getChannelData(0), n = Math.floor(buffer.sampleRate / 200), out = []; for (let i = 0; i < x.length; i += n) { let m = 0; for (let j = i; j < i + n && j < x.length; j += 4) m = Math.max(m, Math.abs(x[j])); out.push(m); } const top = Math.max(...out) || 1; peaks = out.map((p) => p / top); draw(); })();
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "ui-motion",
+  "owner": {
+    "name": "Norwell",
+    "url": "https://x.com/norwell_tw"
+  },
+  "description": "Motion design films from Claude Code and Codex.",
+  "plugins": [
+    {
+      "name": "ui-motion",
+      "source": "./",
+      "description": "Your coding agent directs, animates and scores the film: product launches, company results, moving type, explainers, logos, interface loops. Every render is measured, then judged, before you see it."
+    }
+  ]
+}

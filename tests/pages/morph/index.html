@@ -1,0 +1,21 @@
+<!doctype html>
+<!-- What kMorph takes: a parent without a size, a parent that grows, letters of several colours, drawn and filled SVG shapes. -->
+<html><head><meta charset="utf-8">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script><script src="assets/kit/motion.js"></script><script src="assets/kit/turns.js"></script>
+<style>@font-face{font-family:Archivo;src:url(assets/kit/fonts/archivo-latin.woff2) format("woff2");font-weight:100 900}
+body{margin:0}#film{position:relative;width:1920px;height:1080px;background:#f3eee2;overflow:hidden;font:900 200px Archivo}
+.p{position:absolute}.p>*{position:absolute;left:0;top:0;white-space:nowrap}</style></head><body>
+<div id="film" data-composition-id="film" data-width="1920" data-height="1080" data-duration="3" data-fps="30">
+<div class="p" style="left:80px;top:40px"><div id="a1" style="color:oklch(0.6 0.2 30)">SLOW</div><div id="b1" style="color:color-mix(in oklab, blue, white 30%)">FAST</div></div>
+<div class="p" id="push" style="left:80px;top:340px;transform-origin:0 0"><div id="a2" style="text-transform:lowercase">Nine</div><div id="b2"><span style="color:#c22">T</span><span style="color:#2a2">e</span><span style="color:#22c">n</span></div></div>
+<div class="p" style="left:80px;top:700px"><svg id="a3" width="300" height="300" viewBox="0 0 100 100" fill="none" stroke="#1c35d9" stroke-width="10" stroke-linecap="round"><path d="M20 50 L45 75 L80 25"/></svg><svg id="b3" width="300" height="300" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="#ff4a26"/></svg></div>
+<div class="p" style="left:900px;top:700px"><svg id="a4" width="300" height="300" viewBox="0 0 100 100"><rect x="10" y="10" width="80" height="80" rx="12" fill="#07615c"/></svg><svg id="b4" width="300" height="300" viewBox="0 0 100 100"><polygon points="50,5 95,95 5,95" fill="#ff9dbd"/></svg></div>
+</div><script>
+window.__timelines = window.__timelines || {};
+const tl = gsap.timeline({ paused: true }), $ = (s) => document.querySelector(s);
+document.fonts.load("900 200px Archivo").then(() => {
+  kMorph(tl, $("#a1"), $("#b1"), 1, 1); kMorph(tl, $("#a3"), $("#b3"), 1, 1); kMorph(tl, $("#a4"), $("#b4"), 1, 1);
+  tl.fromTo("#push", { scale: 1 }, { scale: 1.6, duration: 3, ease: "none" }, 0); kMorph(tl, $("#a2"), $("#b2"), 1, 1);
+  window.__timelines.film = tl;
+});
+</script></body></html>

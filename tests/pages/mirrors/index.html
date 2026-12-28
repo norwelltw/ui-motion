@@ -1,0 +1,14 @@
+<!doctype html>
+<!-- Two mirrors that see each other while a third thing passes: a frame owes nothing to the one rendered before it. -->
+<html><head><meta charset="utf-8">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script><script src="assets/kit/motion.js"></script><script src="assets/kit/vendor/three.min.js"></script><script src="assets/kit/stage.js"></script>
+<style>body{margin:0}#film{position:relative;width:1920px;height:1080px}canvas{width:1920px;height:1080px}</style></head><body>
+<div id="film" data-composition-id="film" data-width="1920" data-height="1080" data-duration="4" data-fps="30"><canvas class="stage"></canvas></div><script>
+const S = Stage.film({ ground: "#eeeae2", light: "studio" });
+S.start((S) => {
+  Object.assign(S.cam, { high: 6, y: 1.4, pitch: 14 });
+  const [a, b] = [-1.5, 1.5].map((x) => S.ball(1.4, { x, color: "#ffffff", matter: "chrome" })), box = S.box(1.6, 2.8, 1.6, { x: -9, z: 2.4, color: "#ff2a10", matter: "matte" });
+  S.tl.to(box, { x: 9, duration: 4, ease: "none" }, 0).to(a, { x: -2.6, duration: 2 }, 1).to(b, { x: 2.6, duration: 2 }, 1);
+  window.__timelines = { film: S.tl };
+});
+</script></body></html>

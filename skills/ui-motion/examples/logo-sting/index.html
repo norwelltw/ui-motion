@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en" data-resolution="landscape">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1920, height=1080" />
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<script src="assets/kit/motion.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: #14110f; }
+  #root { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #14110f; }
+  svg { display: block; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="6" data-width="1920" data-height="1080" data-fps="30">
+<svg id="film" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <rect id="ground" width="1920" height="1080" fill="#14110f"/>
+  <g id="world">
+    <path id="wave" fill="none" stroke="#f4efe6" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle id="flood" cx="0" cy="0" r="0" fill="#f4efe6"/>
+    <g id="links" fill="none" stroke="#ff5b2e" stroke-linecap="round" stroke-linejoin="round"></g>
+    <path id="disc" fill="#ff5b2e" fill-rule="evenodd"/>
+    <path id="rod" fill="none" stroke="#f4efe6" stroke-width="9" stroke-linecap="round"/>
+    <circle id="pin" cx="0" cy="0" r="17" fill="#f4efe6"/>
+    <g id="word" fill="none" stroke="#14110f" stroke-linecap="round" stroke-linejoin="round"></g>
+    <circle id="dot" cx="0" cy="0" r="0" fill="#ff5b2e"/>
+  </g>
+</svg>
+</div>
+<script src="film.js"></script>
+<script>
+  const CLOCK = { t: 0 };
+  const tl = gsap.timeline({ paused: true });
+  tl.fromTo(CLOCK, { t: 0 }, { t: 6, duration: 6, ease: "none", onUpdate: () => draw(CLOCK.t) }, 0);
+  CUES.forEach(([kind, t, gain]) => kCue(tl, kind, t, { gain }));
+  draw(0);
+  window.__timelines = { main: tl };
+</script>
+</body>
+</html>

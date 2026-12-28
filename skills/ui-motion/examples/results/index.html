@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <script src="assets/kit/motion.js"></script>
+    <script src="assets/kit/tiles.js"></script>
+    <script src="assets/kit/units.js"></script>
+    <style>
+      @font-face { font-family: "Archivo"; src: url("assets/kit/fonts/archivo-latin.woff2") format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; }
+      #root { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #f4ecdb; color: #14231b; font-family: "Archivo", sans-serif; }
+      canvas, .layer { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+      .t { position: absolute; font-weight: 900; font-stretch: 112%; line-height: .98; letter-spacing: -.015em; white-space: nowrap; }
+      .c { left: 0; width: 1920px; text-align: center; }
+      #mark0 { position: absolute; left: 760px; top: 220px; width: 400px; height: 400px; fill: #ee4620; }
+      #name0 { top: 690px; font-size: 170px; }
+      #hero { left: 360px; top: 405px; width: 1200px; text-align: center; font-size: 126px; }
+      #lab1 { top: 790px; font-size: 100px; }
+      #key1 { top: 916px; font-size: 52px; font-weight: 700; color: #c2300d; }
+      #n92 { left: 110px; top: 200px; font-size: 470px; font-stretch: 100%; color: #ee4620; font-variant-numeric: tabular-nums; }
+      #lab2 { left: 130px; top: 690px; font-size: 90px; line-height: 1.04; }
+      #n38 { top: 318px; font-size: 290px; }
+      #lab3 { top: 608px; font-size: 56px; line-height: 1.1; }
+      #lab4 { left: 1140px; top: 462px; width: 660px; text-align: center; font-size: 150px; color: #f4ecdb; }
+      #tag { left: 100px; top: 516px; font-size: 100px; color: #f4ecdb; }
+      /* the mark's own square, stretched: four edges as variables, so that each axis tweens alone */
+      #flood { background: #ee4620; opacity: 0; --t: 100px; --r: 100px; --b: 620px; --l: 1460px; clip-path: inset(var(--t) var(--r) var(--b) var(--l)); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="18" data-fps="30" data-width="1920" data-height="1080">
+      <div class="layer" id="open">
+        <svg id="mark0" viewBox="0 0 2 2" aria-label="Ricochet mark"><path d="M0 1A1 1 0 0 1 1 0V1ZM1 0A1 1 0 0 1 2 1H1ZM2 1A1 1 0 0 1 1 2V1ZM0 1H1V2H0Z" /></svg>
+        <h2 class="t c" id="name0">ricochet</h2>
+      </div>
+      <div class="layer" id="flood"></div>
+      <canvas id="wall" width="1920" height="1080" data-layout-allow-overflow></canvas>
+      <canvas id="city" width="1920" height="1080" data-layout-allow-overflow></canvas>
+      <canvas id="dots" width="1920" height="1080" aria-label="3,600 dots, one for each lunch box"></canvas>
+      <h1 class="t" id="hero">Lunch that<br />returns.</h1>
+      <p class="t c" id="lab1">boxes a day</p>
+      <p class="t c" id="key1">1 dot = 1 box</p>
+      <b class="t" id="n92">92</b>
+      <p class="t" id="lab2">of 100<br />return</p>
+      <b class="t c" id="n38">38</b>
+      <p class="t c" id="lab3">trips per<br />box</p>
+      <p class="t" id="lab4">cities</p>
+      <p class="t" id="tag">Always comes back.</p>
+    </div>
+    <script>
+      const LEN = 18;
+      const INK = "#14231b", CREAM = "#f4ecdb", TOMATO = "#ee4620", BUTTER = "#ffc53d", DEEP = "#d93c17", LINE = "#1f3528";
+      const FONT = '900 200px "Archivo"';
+      document.fonts.load(FONT).then(() => {
+        const tl = gsap.timeline({ paused: true });
+        const $ = (s) => document.querySelector(s);
+        gsap.set(["#hero", "#lab1", "#key1", "#n92", "#lab2", "#n38", "#lab3", "#lab4", "#tag", "#wall", "#city", "#dots"], { autoAlpha: 0 });
+        const show = (el, t, o = {}) => { tl.set(el, { autoAlpha: 1 }, t); return kMask(tl, el, t, o); };
+        const hide = (el, t) => tl.to(el, { autoAlpha: 0, duration: 0.16, ease: "none" }, t);
+
+        // 1. The mark, then the city builds out of it and opens a slot for the line
+        const wall = kWall(tl, "#wall", { cols: 16, rows: 9, colors: [TOMATO, CREAM, INK, BUTTER], shapes: ["quarter", "quarter", "quarter", "half", "drops", "solid"], seed: 12, big: 0.34, runs: 0.75, mirror: "x" });
+        tl.fromTo("#mark0", { rotation: -90, scale: 0.9, transformOrigin: "50% 50%" }, { rotation: 0, scale: 1, ...kSpring(0.55, 0.3) }, 0);
+        tl.set("#wall", { autoAlpha: 1 }, 0.55);
+        wall.build(0.55, { from: [960, 420], spread: 0.6, d: 0.45 });
+        tl.set("#open", { autoAlpha: 0 }, 1.6);
+        const slot = wall.window(1.3, [3, 3, 10, 3], { fill: CREAM, d: 0.5, close: 3.15 });
+        show("#hero", 1.55, { by: "line" });
+        wall.turn(1.95, { from: [0, 0], spread: 0.5, where: (m) => m.shape === "quarter" || m.shape === "half" });
+        hide("#hero", 3.08);
+        kCue(tl, "whoosh", 0.6);
+
+        // 2. The city breaks into its boxes: 3,600 of them write their own count
+        const U = kUnits(tl, "#dots", { n: 3600, color: INK, seed: 5 });
+        const cells = (w) => w.mods.map((m) => ({ ...w.state(m, 3.1), color: m.last.fg === CREAM ? m.last.bg : m.last.fg }));
+        tl.set("#dots", { autoAlpha: 1 }, 3.2);
+        U.set(3.2, U.sow(cells(wall), { s: 22 }));
+        wall.clear(3.25, { from: [960, 540], spread: 0.45, d: 0.5 });
+        const count = U.text("3,600", { x: 100, y: 150, w: 1720, h: 590 }, { font: FONT, stretch: "semi-expanded", fill: 1.14 });
+        U.to(3.25, count, { from: [960, 540], spread: 0.55, d: 0.8, arc: 0.22 });
+        show("#lab1", 3.95);
+        show("#key1", 3.95);
+        U.wave(4.75, { from: [0, 450], speed: 2400, amp: 0.7, width: 230, lift: 14 });
+        hide(["#lab1", "#key1"], 5.65);
+        kCue(tl, "impact", 4.4, { gain: 0.6 });
+
+        // 3. The same boxes, counted: 92 of 100 turn tomato
+        const field = { x: 900, y: 80, w: 920, h: 920 };
+        U.to(5.7, U.grid(field, { cols: 60, fill: 0.84 }), { from: [900, 540], spread: 0.4, d: 0.7, arc: 0.1 });
+        const share = U.share(92, 100, field, { cols: 60, fill: 0.84, colors: [TOMATO, INK] });
+        U.to(6.75, share, { from: [900, 80], spread: 0.55, d: 0.35, arc: 0, bounce: 0.3 });
+        show("#n92", 6.7);
+        show("#lab2", 7);
+        U.wave(7.75, { from: [900, 80], speed: 1900, amp: 0.25, width: 220, lift: 4 });
+        hide(["#n92", "#lab2"], 8.6);
+
+        // 4. Those that come back go round again; the others drop out
+        const loop = U.ring(960, 540, 285, 505, { count: 3312, spin: 0.3, color: TOMATO, fill: 1.05, parts: 38, gap: 0.34 });
+        const lost = U.crowd({ x: 1050, y: 1130, w: 700, h: 200 }, { count: 288, color: INK }).map((p) => ({ ...p, g: 1 }));
+        U.to(8.65, loop.concat(lost), { keep: true, from: [1360, 540], spread: 0.45, d: 0.9, arc: 0.28 });
+        show("#n38", 9.5);
+        show("#lab3", 9.7);
+        U.wave(10.15, { from: [960, 540], speed: 750, amp: 0.55, width: 120, lift: 0 });
+        hide(["#n38", "#lab3"], 11.4);
+        kCue(tl, "whoosh", 8.85);
+
+        // 5. The loop lands as a finer city, which writes where it runs
+        const city = kWall(tl, "#city", { cols: 32, rows: 18, colors: [TOMATO, DEEP, BUTTER], shapes: ["quarter", "quarter", "half", "drops"], seed: 23, big: 0, runs: 0.85, mirror: "x" });
+        tl.set("#city", { autoAlpha: 1 }, 11.65);
+        U.to(11.45, U.sow(cells(city), { s: 6 }), { from: [960, 540], spread: 0.5, d: 0.65, arc: 0.18 });
+        city.build(11.7, { from: [960, 540], spread: 0.4, d: 0.35 });
+        city.spell(12.25, "24", { font: FONT, stretch: "semi-expanded", ink: CREAM, ground: TOMATO, tone: DEEP, area: [2, 2, 16, 14], from: [0, 1080], spread: 0.5, d: 0.35 });
+        city.window(12.7, [19, 6, 11, 6], { fill: INK, d: 0.45, close: 14.3 });
+        show("#lab4", 12.95);
+        hide("#lab4", 14.2);
+        kCue(tl, "pop", 12.85);
+
+        // 6. The front turns the city to night, everything turns, gathers into the mark, and every box comes home
+        city.paint(14.25, [INK, LINE, CREAM, TOMATO, BUTTER], { from: [0, 540], spread: 0.45, d: 0.3 });
+        city.turn(14.65, { from: [960, 540], spread: 0.25, d: 0.35 });
+        tl.set("#root", { backgroundColor: INK }, 14.95);
+        const tile = (rot, shape = "quarter") => ({ shape, rot, bg: INK, fg: CREAM });
+        // the end is a poster: the mark top right, the line and the name on one left edge
+        city.collapse(15, { x: 1460, y: 100, cell: 180, cells: [[tile(0), tile(1)], [tile(0, "solid"), tile(2)]] }, { d: 0.4, spread: 0.2 });
+        city.paint(15.6, [TOMATO, CREAM, CREAM, TOMATO, BUTTER], { from: [1640, 280], spread: 0, d: 0.04 });   // the mark turns into a tomato tile
+        // the tile stretches from its own square to the frame: sideways, then down
+        tl.set("#flood", { opacity: 1 }, 15.62);
+        tl.to("#flood", { "--l": "0px", "--r": "0px", duration: 0.22, ease: "power3.inOut" }, 15.64);
+        tl.to("#flood", { "--t": "0px", "--b": "0px", duration: 0.22, ease: "power3.inOut" }, 15.84);
+        kCue(tl, "riser", 15.05);
+        const home = U.ring(960, 540, 1150, 1500, { color: CREAM }).map((p) => ({ ...p, a: 0, spin: 0 }));
+        U.set(14.75, home);
+        const word = U.text("ricochet", { x: 100, y: 660, w: 1720, h: 330 }, { font: FONT, stretch: "semi-expanded", color: CREAM, fill: 1.05 });
+        U.to(15.05, word, { from: [-200, 540], spread: 0.4, d: 0.75, arc: 0.3, bounce: 0.05 });
+        show("#tag", 15.9);   // after the ground has passed it
+        U.wave(16.55, { from: [1640, 280], speed: 2200, amp: 0.45, width: 170, lift: 10 });
+        tl.to("#city", { rotation: 360, transformOrigin: "1640px 280px", ...kSpring(0.55, 0.18) }, 16.95);   // the mark goes round once more, and comes back
+        kCue(tl, "impact", 16.06);
+
+        window.__timelines = { main: tl };
+      });
+    </script>
+  </body>
+</html>

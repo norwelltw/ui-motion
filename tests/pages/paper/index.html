@@ -1,0 +1,27 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;overflow:hidden}</style>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script><script src="assets/kit/motion.js"></script><script src="assets/kit/vendor/three.min.js"></script><script src="assets/kit/paper.js"></script><script src="assets/kit/stage.js"></script></head><body>
+<!-- Every call of paper.js, on the set and on twos: a picture drawn here, cut three ways, a sheet torn in two, words, a pen. -->
+<div id="film" data-composition-id="film" data-width="1920" data-height="1080" data-start="0" data-duration="4" data-fps="30" style="position:relative;width:1920px;height:1080px"><canvas class="stage" style="position:absolute;inset:0;width:100%;height:100%"></canvas></div>
+<script>
+const S = Stage.film({ ground: "#f0432e", light: "sun", on: 10 });
+S.start(() => {
+  const { cam, tl } = S, pot = Object.assign(document.createElement("canvas"), { width: 420, height: 520 }), g = pot.getContext("2d");
+  const clay = g.createLinearGradient(40, 0, 380, 0); clay.addColorStop(0, "#f3d9b8"); clay.addColorStop(0.6, "#9a5a34"); clay.addColorStop(1, "#2a1209");
+  g.fillStyle = clay; g.beginPath(); g.ellipse(210, 330, 170, 180, 0, 0, 7); g.rect(140, 20, 140, 180); g.fill("nonzero");
+  const face = Paper.print(pot, { how: "halftone" });
+  /* The few blacks deeper than the rest of a photograph take full ink, whatever the exposure asked for: they once came out as holes. */
+  const dim = Object.assign(document.createElement("canvas"), { width: 100, height: 100 }), d = dim.getContext("2d"); d.fillStyle = "#777"; d.fillRect(0, 0, 100, 100); d.fillStyle = "#333"; d.fillRect(0, 0, 100, 50); d.fillStyle = "#000"; d.fillRect(0, 0, 10, 10);
+  for (const light of [-0.5, 0, 0.5]) if (Paper.print(dim, { how: "mono", light }).getContext("2d").getImageData(5, 5, 1, 1).data[3] !== 255) throw new Error(`print: a hole in the blacks, light ${light}`);
+  const big = S.paper([1, 2, 3].map((seed) => Paper.cut(face, { seed, paper: "#ffd23f" })), { h: 6, rx: -90, rz: 14, x: -3 });
+  S.paper(Paper.cut(Paper.print(pot, { how: "riso" }), { edge: "torn" }), { h: 3.4, rx: -90, rz: -24, x: 1.4, z: -1.6, curl: 14 });
+  S.paper(Paper.cut(Paper.print(pot, { how: "photo" }), { edge: "clean" }), { h: 2.6, rx: -90, x: 5, z: -1.4, y: 0.03 });
+  const says = S.paper(Paper.strip("Torn, not drawn.", { px: 110, edge: "torn" }), { w: 6, rx: -90, rz: 4, x: 3, z: 1.8, y: 0.05 });
+  const line = S.marker("M 10 40 C 160 10, 420 60, 600 24", { pen: { width: 16, color: "#ffffff" }, w: 5, x: 3, z: 2.9, drawn: 0 });
+  const [left, right] = Paper.split(Paper.strip("", { w: 1500, h: 900, paper: "#f4ecd8" }), { from: [0.4, 0], to: [0.6, 1], seed: 3 }).map((half, i) => S.paper(half, { w: 15.5, rx: -90, y: 0.092 - i * 0.012 }));
+  Object.assign(cam, { x: 0, y: 0, z: 0, yaw: 0, pitch: 78, high: 9, blur: 0.06 });
+  tl.to(cam, { yaw: -6, pitch: 68, duration: 4, ease: "none" }, 0);
+  tl.to(left, { x: -16, rz: 14, curl: 60, y: 1.5, duration: 0.8, ease: "power2.in" }, 0.3).to(right, { x: 16, rz: -18, curl: 70, y: 1.8, duration: 0.8, ease: "power2.in" }, 0.3);
+  tl.to(line, { drawn: 1, duration: 0.6 }, 1.6).to(big, { rz: 40, duration: 0.8, ease: "power2.inOut" }, 2.2).to(says, { curl: -30, axis: 60, duration: 0.8 }, 2.6);
+  window.__timelines = { film: tl };
+});
+</script></body></html>

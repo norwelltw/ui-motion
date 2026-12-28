@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>Tock</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js" integrity="sha384-sG0Hv1tP1lZCk9KQmrIbY/XNwi+OY84GQqhMscbnsoBFqAz8KNCil1kvfL3Hbbk2" crossorigin="anonymous"></script>
+    <link rel="stylesheet" href="assets/kit/looks/swiss.css" />
+    <script src="assets/kit/motion.js"></script>
+    <script src="assets/kit/vendor/three.min.js"></script>
+    <script src="assets/kit/stage.js"></script>
+    <script src="assets/kit/studio.js"></script>
+    <script src="tock.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: #000; }
+      #film { position: relative; width: 1920px; height: 1080px; overflow: hidden; }
+      canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+      #price { position: absolute; bottom: 48px; left: 0; width: 1920px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 72px; font: 800 81px/1 Archivo, sans-serif; opacity: 0; }
+      #price b { justify-self: end; color: #0a0a0e; font-weight: 900; }
+      #price span { justify-self: start; color: #fff; }
+    </style>
+  </head>
+  <body>
+    <div data-hf-id="hf-63g6" id="film" data-composition-id="film" data-start="0" data-duration="15" data-width="1920" data-height="1080" data-fps="60">
+      <!-- ui-motion:sound (written by scripts/sound.mjs from the kCue marks: change the cues, then run it again) -->
+      <audio data-hf-id="hf-3vuw" id="sfx-1" class="clip" src="assets/sfx/01-creak.wav" data-start="0.057" data-duration="1.7" data-volume="0.22" data-track-index="41"></audio>
+      <audio data-hf-id="hf-nsmj" id="sfx-2" class="clip" src="assets/sfx/02-notch.wav" data-start="0.312" data-duration="0.46" data-volume="0.949" data-track-index="42"></audio>
+      <audio data-hf-id="hf-99z1" id="sfx-3" class="clip" src="assets/sfx/03-notch.wav" data-start="0.767" data-duration="0.456" data-volume="0.905" data-track-index="43"></audio>
+      <audio data-hf-id="hf-uhc7" id="sfx-4" class="clip" src="assets/sfx/04-notch.wav" data-start="1.142" data-duration="0.465" data-volume="0.939" data-track-index="42"></audio>
+      <audio data-hf-id="hf-4cxf" id="sfx-5" class="clip" src="assets/sfx/05-notch.wav" data-start="1.492" data-duration="0.46" data-volume="1.006" data-track-index="43"></audio>
+      <audio data-hf-id="hf-icje" id="sfx-6" class="clip" src="assets/sfx/06-notch.wav" data-start="1.817" data-duration="0.456" data-volume="0.905" data-track-index="41"></audio>
+      <audio data-hf-id="hf-ywjc" id="sfx-7" class="clip" src="assets/sfx/07-notch.wav" data-start="2.092" data-duration="0.465" data-volume="0.939" data-track-index="42"></audio>
+      <audio data-hf-id="hf-jw5h" id="sfx-8" class="clip" src="assets/sfx/08-whoosh.wav" data-start="1.965" data-duration="1.16" data-volume="0.156" data-track-index="43"></audio>
+      <audio data-hf-id="hf-kjw2" id="sfx-9" class="clip" src="assets/sfx/09-ratchet.wav" data-start="2.407" data-duration="1.027" data-volume="0.596" data-track-index="41"></audio>
+      <audio data-hf-id="hf-34u7" id="sfx-10" class="clip" src="assets/sfx/10-notch.wav" data-start="3.062" data-duration="0.46" data-volume="1.006" data-track-index="42"></audio>
+      <audio data-hf-id="hf-n426" id="sfx-11" class="clip" src="assets/sfx/11-switch.wav" data-start="3.417" data-duration="0.515" data-volume="0.743" data-track-index="43"></audio>
+      <audio data-hf-id="hf-dll1" id="sfx-12" class="clip" src="assets/sfx/12-switch.wav" data-start="4.317" data-duration="0.5" data-volume="0.63" data-track-index="41"></audio>
+      <audio data-hf-id="hf-peji" id="sfx-13" class="clip" src="assets/sfx/13-switch.wav" data-start="5.217" data-duration="0.509" data-volume="0.74" data-track-index="41"></audio>
+      <audio data-hf-id="hf-ckog" id="sfx-14" class="clip" src="assets/sfx/14-switch.wav" data-start="6.117" data-duration="0.494" data-volume="0.642" data-track-index="41"></audio>
+      <audio data-hf-id="hf-iwt6" id="sfx-15" class="clip" src="assets/sfx/15-whoosh.wav" data-start="6.145" data-duration="1.093" data-volume="0.31" data-track-index="42"></audio>
+      <audio data-hf-id="hf-2fwm" id="sfx-16" class="clip" src="assets/sfx/16-switch.wav" data-start="7.917" data-duration="0.522" data-volume="0.728" data-track-index="41"></audio>
+      <audio data-hf-id="hf-2mox" id="sfx-17" class="clip" src="assets/sfx/17-switch.wav" data-start="8.717" data-duration="0.506" data-volume="0.605" data-track-index="41"></audio>
+      <audio data-hf-id="hf-vg01" id="sfx-18" class="clip" src="assets/sfx/18-switch.wav" data-start="9.517" data-duration="0.515" data-volume="0.826" data-track-index="41"></audio>
+      <audio data-hf-id="hf-72jq" id="sfx-19" class="clip" src="assets/sfx/19-switch.wav" data-start="9.967" data-duration="0.5" data-volume="0.768" data-track-index="42"></audio>
+      <audio data-hf-id="hf-4xbs" id="sfx-20" class="clip" src="assets/sfx/20-switch.wav" data-start="10.317" data-duration="0.509" data-volume="0.71" data-track-index="41"></audio>
+      <audio data-hf-id="hf-u7yy" id="sfx-21" class="clip" src="assets/sfx/21-bell.wav" data-start="10.912" data-duration="1.23" data-volume="0.927" data-track-index="41"></audio>
+      <audio data-hf-id="hf-c6xq" id="sfx-22" class="clip" src="assets/sfx/22-wood.wav" data-start="11.867" data-duration="0.63" data-volume="0.691" data-track-index="42"></audio>
+      <audio data-hf-id="hf-6cao" id="sfx-23" class="clip" src="assets/sfx/23-note.wav" data-start="11.867" data-duration="1.45" data-volume="0.229" data-track-index="43"></audio>
+      <audio data-hf-id="hf-uj3n" id="sfx-24" class="clip" src="assets/sfx/24-metal.wav" data-start="11.982" data-duration="0.59" data-volume="0.802" data-track-index="44"></audio>
+      <audio data-hf-id="hf-0jau" id="sfx-25" class="clip" src="assets/sfx/25-note.wav" data-start="11.987" data-duration="1.45" data-volume="0.204" data-track-index="45"></audio>
+      <audio data-hf-id="hf-zw1q" id="sfx-26" class="clip" src="assets/sfx/26-coin.wav" data-start="12.112" data-duration="0.643" data-volume="0.794" data-track-index="46"></audio>
+      <audio data-hf-id="hf-gpok" id="sfx-27" class="clip" src="assets/sfx/27-note.wav" data-start="12.117" data-duration="1.45" data-volume="0.204" data-track-index="47"></audio>
+      <audio data-hf-id="hf-z46m" id="sfx-28" class="clip" src="assets/sfx/28-note.wav" data-start="12.207" data-duration="1.45" data-volume="0.222" data-track-index="41"></audio>
+      <audio data-hf-id="hf-at5e" id="sfx-29" class="clip" src="assets/sfx/29-ceramic.wav" data-start="12.232" data-duration="0.835" data-volume="0.546" data-track-index="48"></audio>
+      <audio data-hf-id="hf-lclu" id="sfx-30" class="clip" src="assets/sfx/30-switch.wav" data-start="12.317" data-duration="0.494" data-volume="0.63" data-track-index="49"></audio>
+      <audio data-hf-id="hf-j670" id="sfx-31" class="clip" src="assets/sfx/31-tail.wav" data-start="12.617" data-duration="1.5" data-volume="1.036" data-fade-out="0.12" data-track-index="42"></audio>
+      <!-- /ui-motion:sound -->
+      <canvas data-hf-id="hf-dogh" class="stage"></canvas>
+      <p data-hf-id="hf-4edz" id="price"><b data-hf-id="hf-ers3">€39</b><span data-hf-id="hf-lpjw">from 4 May</span></p>
+    </div>
+    <script>window.__timelines = window.__timelines || {};</script>
+    <script src="scene.js"></script>
+  </body>
+</html>
