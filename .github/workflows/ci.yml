@@ -3,14 +3,31 @@ on: [push, pull_request]
 permissions:
   contents: read
 jobs:
-  test:
+  suites:
     runs-on: ubuntu-latest
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: for f in skills/ui-motion/kit/*.js skills/ui-motion/scripts/*.mjs skills/ui-motion/scripts/lib/*.mjs; do node --check "$f"; done
+      - run: python3 -m compileall -q skills/ui-motion/scripts
+      - id: list
+        run: echo "list=$(ls tests/*.test.mjs | jq -Rnc '[inputs]')" >> "$GITHUB_OUTPUT"
+  # One machine per test file, all at once: every file in tests/ is picked up by itself.
+  test:
+    needs: suites
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: ${{ fromJSON(needs.suites.outputs.list) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: python3 -m pip install --break-system-packages numpy pillow
-      - run: for f in skills/ui-motion/kit/*.js skills/ui-motion/scripts/*.mjs skills/ui-motion/scripts/lib/*.mjs; do node --check "$f"; done
-      - run: python3 -m compileall -q skills/ui-motion/scripts
-      - run: node --test tests/*.test.mjs
+      - run: node --test ${{ matrix.suite }}
