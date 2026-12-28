@@ -1,0 +1,168 @@
+<!doctype html>
+<!-- The moves of the kit, played with your own words: open this file in a browser. Every stage is a real page made of the kit's own
+     code and of the line shown under it, so the line that is copied is the one that was seen. The address keeps the settings:
+     moves.html#move=kDrop&w=BREAD&h=1200 opens on that move, with that word. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Moves</title>
+<style>
+:root { --bg:#1b1d22; --panel:#24272e; --line:#3a3f4a; --text:#eceef2; --soft:#a3a9b6; --on:#f5b83d; --kept:#6fc3a4; font:15px/1.45 system-ui,sans-serif; color-scheme:dark }
+* { box-sizing:border-box } body { margin:0; height:100vh; height:100dvh; background:var(--bg); color:var(--text); display:grid; grid-template:auto minmax(0,1fr) / 196px minmax(0,1fr) 316px }
+header { grid-column:1/-1; display:flex; flex-wrap:wrap; align-items:center; gap:10px 18px; padding:10px 16px; border-bottom:1px solid var(--line) } h1 { font-size:16px; font-weight:600; margin:0 8px 0 0 }
+button, input, select { font:inherit; color:var(--text); background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:6px 10px } button, select { cursor:pointer } button:hover, select:hover { border-color:var(--soft) }
+:focus-visible { outline:2px solid var(--on); outline-offset:2px } label { color:var(--soft); display:inline-flex; align-items:center; gap:8px } header input[type=text] { width:150px } input[type=color] { width:38px; height:33px; padding:3px }
+nav { overflow-y:auto; padding:6px 8px 16px; border-right:1px solid var(--line) } nav h2 { font-size:13px; font-weight:500; color:var(--soft); margin:14px 8px 4px } nav button { display:block; width:100%; text-align:left; background:none; border-color:transparent; padding:5px 8px }
+nav button:hover { background:var(--panel) } nav button[aria-current=true] { background:var(--text); color:var(--bg) }
+main { display:flex; flex-direction:column; min-width:0; min-height:0 } #stages { flex:1; min-height:0; display:flex; gap:12px; padding:16px; align-items:center; justify-content:center }
+.stage { position:relative; flex:1; height:100%; min-width:0 } .stage iframe { position:absolute; left:50%; top:50%; width:1920px; height:1080px; border:0; transform-origin:0 0; pointer-events:none } .stage p { position:absolute; inset:auto 0 0; margin:0; text-align:center; color:var(--soft); font-size:13px }
+#error { margin:0 16px 12px; color:#ff8d7a } #error:empty { display:none }
+#clock { padding:0 16px; position:relative } #clock input { width:100%; margin:0; padding:0; accent-color:var(--on) } #cues { position:relative; height:20px; margin:0 8px; font-size:12px; color:var(--soft) } #cues span { position:absolute; border-left:1px solid var(--soft); padding-left:4px; line-height:16px; white-space:nowrap }
+#bar { display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:8px 16px 14px } #time { font-variant-numeric:tabular-nums; min-width:15ch; color:var(--soft) } button.main { background:var(--on); border-color:var(--on); color:#1b1d22; font-weight:600; min-width:74px }
+aside { overflow-y:auto; padding:16px; border-left:1px solid var(--line) } aside h2 { font-size:20px; font-weight:600; margin:0 0 6px } aside p { margin:0 0 16px; color:var(--soft) }
+.set { display:grid; grid-template-columns:1fr auto; gap:2px 10px; margin-bottom:12px } .set output { font-variant-numeric:tabular-nums } .set input[type=range] { grid-column:1/-1; width:100%; padding:0; accent-color:var(--on) } .set.moved output { color:var(--on) } .set select { grid-column:1/-1 }
+pre { background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:12px; margin:18px 0 10px; white-space:pre-wrap; overflow-wrap:anywhere; font:13px/1.5 ui-monospace,Menlo,monospace } .row { display:flex; flex-wrap:wrap; gap:8px } #said { color:var(--kept); min-height:1.5em; margin:8px 0 0 }
+@media (max-width:900px) { body { height:auto; display:block } nav { display:flex; overflow-x:auto; border:0; padding:8px 16px } nav h2 { display:none } nav button { width:auto; flex:none } #stages { height:calc(56.25vw + 24px); padding:12px 16px; flex:none } #stages:has(.stage + .stage) { flex-direction:column; height:calc(112.5vw + 40px) } .stage { width:100% } aside { border:0 } }
+</style></head><body>
+<header><h1>Moves</h1><label>Word <input type="text" id="w" maxlength="40"></label><label>Next word <input type="text" id="w2" maxlength="40"></label><label>Font <select id="font"></select></label><label>Ground <input type="color" id="ground"></label><label>Next ground <input type="color" id="next"></label></header>
+<nav aria-label="Moves"></nav>
+<main><div id="stages"></div><div id="error" role="alert"></div><div id="clock"><input type="range" id="at" min="0" max="1" step="0.0001" value="0" aria-label="Time"><div id="cues"></div></div>
+<div id="bar"><button class="main" id="play">Pause</button><button id="back" title="Left arrow">Frame back</button><button id="on" title="Right arrow">Frame on</button><span id="time"></span><label>Speed <select id="speed"><option value="1">1</option><option value="0.5">1/2</option><option value="0.25">1/4</option><option value="0.125">1/8</option></select></label><label>Frames a second <select id="fps"><option>30</option><option>60</option><option>24</option></select></label></div></main>
+<aside><h2 id="name"></h2><p id="for"></p><div id="sets"></div><pre id="code"></pre><div class="row"><button id="copy">Copy the line</button><button id="page">Copy the page</button><button id="keep">Keep to compare</button><button id="reset">Reset</button></div><p id="said" role="status"></p></aside>
+<script>
+const $ = (id) => document.getElementById(id), GSAP = "https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js";
+const FONTS = { Archivo: ["archivo-latin", "100 900", 900, "62% 125%"], Anton: ["anton-latin", "400", 400], Fraunces: ["fraunces-latin", "100 900", 800], Fredoka: ["fredoka-latin", "300 700", 700], Geist: ["geist-latin", "400 700", 700], "Hanken Grotesk": ["hanken-grotesk-latin", "100 900", 800], Sora: ["sora-latin", "100 800", 800], "Instrument Serif": ["instrument-serif-italic-latin", "400", 400, null, "italic"] };
+/* A setting: [name, words, min, max, step, start], or [name, words, { value: words }, start]. A move: its settings, its HTML, its line. */
+const word = (id = "word", text = "%1") => `<h1 id="${id}">${text}</h1>`, plates = (a = word("wa"), b = word("wb", "%2")) => `<div id="a" class="plate">${a}</div><div id="b" class="plate next">${b}</div>`, fitTwo = 'kFit("#wa", 0.6); kFit("#wb", 0.6);\nconst a = document.querySelector("#a"), b = document.querySelector("#b");\n';
+const D = (from, to, start) => ["d", "Length, s", from, to, 0.05, start], SIDE = ["dir", "Side", { left: "to the left", right: "to the right" }, "left"], ORDER = (name) => [name, "Order", { first: "first to last", last: "last to first", center: "from the middle", edges: "from the ends" }, "first"], LETTER = ["letter", "Letter", 0, 11, 1, 0];
+const PATHS = { wave: "M-100 640C300 240 700 240 960 560S1620 900 2020 420", hill: "M-100 900C500 900 600 260 960 260S1420 900 2020 900", loop: "M-100 760H900C1400 760 1400 200 960 200S520 760 1020 760H2020" };
+const turn = (name, d, text, sets = [], more = "") => ({ group: "From one picture to the next", text, sets: [D(0.4, 2.4, d), ...sets], html: () => plates(), setup: fitTwo, line: (v, o) => `${name}(tl, a, b, 0.7, ${v.d}${o(["d"], more)});` });
+const MOVES = {
+  kDrop: { group: "Words that act", text: "Letters fall, hit the line, flatten and bounce. For weight, a fall, a launch.", sets: [["h", "Height, px", 200, 1600, 20, 900], ["g", "Gravity", 3000, 20000, 250, 9000], ["e", "Bounce", 0, 0.7, 0.02, 0.32], ["squash", "Flattening", 0, 0.5, 0.02, 0.22], ["gap", "Delay between letters, s", 0, 0.15, 0.005, 0.035], ORDER("from")], line: (v, o) => `kDrop(tl, "#word", 0.2${o()});` },
+  kTouch: { group: "Words that act", text: "Something filmed runs into the line, and each letter goes when it is reached. Here a ball stands for the film; in a film, scripts/touch.py reads the shot.", sets: [["power", "Push", 0.3, 2, 0.05, 1], ["g", "Gravity", 2000, 12000, 200, 5200], ["bounce", "Bounce", 0, 0.7, 0.02, 0.3], ["seed", "Chance", 1, 12, 1, 1]], html: () => word() + '<div id="plate" class="plate" style="background:none"><div id="ball" style="left:-300px"></div></div>', setup: 'kFit("#word", 0.6);\ntl.fromTo("#ball", { x: 0 }, { x: 2400, duration: 2, ease: "none" }, 0.7);\n// what touch.py writes: 96 x 54 cells a picture, a bit where the thing is\nconst bits = new Uint8Array(96 * 54 * 60 / 8);\nfor (let f = 0; f < 60; f++) for (let y = 0; y < 54; y++) for (let x = 0; x < 96; x++) if (Math.hypot(x * 20 + 10 - (f * 40 - 200), y * 20 + 10 - 540) < 100) { const i = (f * 54 + y) * 96 + x; bits[i >> 3] |= 128 >> (i & 7); }\nconst ball = { fps: 30, from: 0, w: 96, h: 54, s: btoa(String.fromCharCode(...bits)) };\n', line: (v, o) => `kTouch(tl, "#word", ball, 0.7${o([], 'plate: "#plate"')});` },
+  kShove: { group: "Words that act", text: "A word comes in and knocks the other out at the instant they touch. For replacing, winning, saying no.", sets: [["d", "Length, s", 0.25, 1.2, 0.05, 0.5], ["dir", "Side", { 1: "to the right", "-1": "to the left" }, 1], ["spin", "Turn, degrees", 0, 60, 1, 14]], html: () => word() + word("word2", "%2"), setup: 'kFit("#word", 0.6); kFit("#word2", 0.6);\n', line: (v, o) => `kShove(tl, "#word", "#word2", 0.7${o()});` },
+  kVary: { group: "Words that act", text: "The font's own weight and width do the acting. For bold, light, wide, more, less. Archivo has both; Anton and Instrument Serif have neither.", sets: [["wght0", "Weight at the start", 100, 900, 10, 200], ["wght", "Weight at the end", 100, 900, 10, 900], ["wdth0", "Width at the start", 62, 125, 1, 62], ["wdth", "Width at the end", 62, 125, 1, 110], ["d", "Length, s", 0.2, 2, 0.05, 0.5], ["bounce", "Bounce", 0, 0.6, 0.01, 0.15], ["gap", "Delay between letters, s", 0, 0.15, 0.005, 0.02], ORDER("order")], line: (v, o) => `kVary(tl, "#word", 0.5, { wght: ${v.wght}, wdth: ${v.wdth} }${o(["wght", "wdth", "wght0", "wdth0"], `from: { wght: ${v.wght0}, wdth: ${v.wdth0} }`)});` },
+  kScatter: { group: "Words that act", text: "Each letter flies off from a blow, then comes home if you ask. For breaking, letting go, chaos put in order.", sets: [["power", "Force", 300, 4000, 50, 1400], ["g", "Gravity", 0, 9000, 100, 3600], ["life", "In the air, s", 0.3, 2, 0.05, 0.9], ["back", "Then", { null: "they are gone", 0.2: "pulled home" }, "0.2"], ["seed", "Another throw", 1, 20, 1, 1]], line: (v, o) => `kScatter(tl, "#word", 0.7${o([], "", { back: null })});` },
+  kBecome: { group: "Words that act", text: "One phrase turns into another: the letters they share travel, the rest leave and arrive. Best when they share three letters or more.", sets: [["d", "Length, s", 0.3, 1.6, 0.05, 0.65], ["bounce", "Bounce", 0, 0.5, 0.01, 0.08], ["gap", "Delay between letters, s", 0, 0.08, 0.002, 0.012]], html: () => word() + word("word2", "%2"), setup: 'kFit("#word", 0.6); kFit("#word2", 0.6);\n', line: (v, o) => `kBecome(tl, "#word", "#word2", 0.7${o()});` },
+  kSwap: { group: "Words that act", text: "One word of a sentence rolls through options, and the sentence centres itself again. For a list of who, where, what.", sets: [["d", "Length, s", 0.2, 1, 0.05, 0.45], ["bounce", "Bounce", 0, 0.5, 0.01, 0.12]], html: () => '<h1 id="word">Made for <span id="who">%1</span></h1>', setup: 'kFit("#word", 0.7);\n', line: (v, o) => `kSwap(tl, "#who", [%2q, "everyone"], [0.7, 1.7]${o()});` },
+  kRide: { group: "Words that act", text: "Letters travel along a path: a road, an orbit, a wave.", sets: [["path", "Path", { wave: "wave", hill: "hill", loop: "loop" }, "wave"], ["d", "Length, s", 1, 6, 0.1, 3], ["ease", "Speed", { none: "even", "power2.inOut": "starts and ends slowly", "power2.out": "ends slowly" }, "none"]], html: (v) => `<svg id="road" viewBox="0 0 1920 1080" fill="none" stroke="currentColor" stroke-width="6"><path id="path" d="${PATHS[v.path]}"/></svg>${word()}`, setup: 'document.querySelector("#word").style.fontSize = "230px";\n', line: (v, o) => `kRide(tl, "#word", "#path", 0.2, ${v.d}${o(["d", "path"])});` },
+  kEcho: { group: "Words that act", text: "Rows of the same word above and below, each a little later. For a crowd, a refrain, insisting.", sets: [["rows", "Rows on each side", 1, 5, 1, 3], ["gap", "Distance", 0.6, 1.4, 0.02, 0.92], ["lag", "Delay between rows, s", 0, 0.2, 0.01, 0.05], ["dim", "Fading", 0.1, 1, 0.05, 0.55], ["out", "Then", { null: "they stay", 1.6: "back into the word" }, "1.6"]], setup: 'kFit("#word", 0.6);\n', line: (v, o) => `kEcho(tl, "#word", 0.5${o([], "", { out: null })});` },
+  kBelt: { group: "Words that act", text: "A sentence that cannot stop. For more, again, endless.", sets: [["speed", "Speed, px a second", 100, 4000, 50, 900], ["gap", "Space between", 0.1, 1.5, 0.05, 0.35]], setup: 'kFit("#word", 0.6);\n', line: (v, o) => `kBelt(tl, "#word", 0, 3${o()});` },
+  kThrough: { group: "Into a word", text: "The camera dives through the hole of a letter: o, e, a, p, 0. Choose the letter.", sets: [LETTER, D(0.4, 2.4, 0.9)], hole: true, html: () => word() + plates("", word("wb", "%2")).replace(/<div id="a".*?<\/div>/, ""), setup: 'kFit("#word", 0.7); kFit("#wb", 0.6);\n', line: (v) => `kThrough(tl, "#word", ${v.letter}, "#b", 0.7, ${v.d});` },
+  kOpen: { group: "Into a word", text: "A picture or a film plays inside the letters, then the camera goes into the ink of one until it fills the frame. The wide stroke of an L, an E or a T opens best.", sets: [LETTER, D(0.6, 3, 1.2), ["back", "Way", { false: "into the word", true: "out of the picture, back to the word" }, "false"]], html: () => word() + '<div id="b" class="plate view"><i></i><i></i><i></i></div>', setup: 'kFit("#word", 0.85);\ntl.fromTo("#b i", { x: 0 }, { x: (i) => 160 - i * 130, duration: 3, ease: "none" }, 0);\n', line: (v) => `kInside(tl, "#word", "#b");\nkOpen(tl, "#word", ${v.letter}, "#b", 0.9, ${v.d}${v.back === "true" ? ", { back: true }" : ""});` },
+  kMask: { group: "A line arrives", text: "Words rise from behind an edge that nobody sees.", sets: [["by", "By", { word: "word", line: "line" }, "word"], ["spring", "Length, s", 0.2, 1.4, 0.05, 0.5], ["gap", "Delay between words, s", 0, 0.3, 0.01, 0.06], ["rise", "Rise, %", 40, 200, 5, 115]], html: () => word("word", "%1 %2"), line: (v, o) => `kMask(tl, "#word", 0.3${o(["spring"], v.spring === 0.5 ? "" : `spring: [${v.spring}, 0.1]`)});` },
+  kBlurIn: { group: "A line arrives", text: "A quiet entrance: out of a light blur, a few pixels up.", sets: [["blur", "Blur, px", 0, 30, 1, 4], ["y", "Rise, px", 0, 80, 2, 8], ["dur", "Length, s", 0.2, 1.5, 0.05, 0.45]], html: () => word("word", "%1 %2"), line: (v, o) => `kBlurIn(tl, "#word", 0.3${o()});` },
+  kWrite: { group: "A line arrives", text: "Typing with a colour at the head of the line. For a title or a narrated step.", sets: [["cps", "Seconds a character", 0.01, 0.12, 0.005, 0.03], ["rise", "Rise, px", 0, 40, 1, 10], ["lag", "Colour stays, s", 0, 0.3, 0.01, 0.06]], html: () => word("word", "%1 %2"), line: (v, o) => `kWrite(tl, "#word", 0.3${o()});` },
+  kRoll: { group: "A line arrives", text: "A figure counts to its value on a spring. Type a figure as the word: 48,260 or 14.2%.", sets: [["spring", "Length, s", 0.4, 3, 0.1, 1.2], ["from", "From", 0, 100000, 100, 0]], figure: true, line: (v, o) => `kRoll(tl, "#word", 0.3${o(["spring"], v.spring === 1.2 ? "" : `spring: [${v.spring}, 0]`)});` },
+  kSpring: { group: "A line arrives", text: "The spring behind every arrival, seen on a ball. Bounce 0 to 0.15 for an interface, 0.2 to 0.4 for a toy.", sets: [["d", "Length, s", 0.15, 1.6, 0.05, 0.5], ["bounce", "Bounce", 0, 0.8, 0.01, 0.15]], html: () => '<i id="ball"></i>', setup: "", line: (v) => `tl.to("#ball", { x: 1300, ...kSpring(${v.d}, ${v.bounce}) }, 0.4);` },
+  kWhip: turn("kWhip", 0.6, "Both pictures on one strip, one throw of the camera. Elsewhere, at the same moment.", [SIDE, ["over", "Goes past", 0, 0.1, 0.002, 0.022]]),
+  kMatch: { group: "From one picture to the next", text: "This thing is that thing: a box of one picture flies into its place in the next.", sets: [D(0.4, 2, 0.9), ["arc", "Bow of the path", -0.6, 0.6, 0.02, 0.22]], html: () => plates('<div class="box" id="ca">%1</div>', '<div class="box big" id="cb">%2</div>'), setup: "", line: (v, o) => `kMatch(tl, document.querySelector("#ca"), document.querySelector("#cb"), 0.7, ${v.d}${o(["d"])});` },
+  kDive: { group: "From one picture to the next", text: "The camera flies into a box of the picture; the next one is already in there.", sets: [D(0.5, 2.4, 1.1)], html: () => plates('<div class="box" id="ca"></div>'), setup: 'kFit("#wb", 0.6);\nconst a = document.querySelector("#a"), b = document.querySelector("#b");\n', line: (v) => `kDive(tl, a, b, 0.7, ${v.d}, { into: document.querySelector("#ca") });` },
+  kStencil: { group: "From one picture to the next", text: "The next picture is seen through a word that grows, holds as a window, then gives way.", sets: [D(0.8, 3, 1.6), ["size", "Window, share of the frame", 0.3, 0.95, 0.05, 0.7]], html: () => plates(""), setup: 'kFit("#wb", 0.6);\nconst a = document.querySelector("#a"), b = document.querySelector("#b");\ntl.set("#wb", { opacity: 0 }, 0).to("#wb", { opacity: 1, duration: 0.2 }, "+=2");\n', line: (v, o) => `kStencil(tl, a, b, 0.7, ${v.d}${o(["d"], 'shape: %2q, font: "%f"')});` },
+  kFold: turn("kFold", 1.1, "The picture folds away like a leaflet.", [["axis", "Panels", { x: "side by side", y: "one above the other" }, "x"], ["n", "How many", 2, 8, 1, 4]]),
+  kFlaps: turn("kFlaps", 1.4, "A wall of tiles that turn over in a wave. Everything changes, piece by piece.", [["cols", "Columns", 4, 20, 1, 12], ["rows", "Rows", 2, 12, 1, 7], ["thick", "Thickness, px", 0, 60, 2, 22]]),
+  kPeel: turn("kPeel", 1.1, "A sheet lifts from a corner and comes off. Tear off the day, lift the cover.", [["corner", "Corner", { br: "bottom right", bl: "bottom left", tr: "top right", tl: "top left" }, "br"]]),
+  kKnock: turn("kKnock", 0.9, "The next picture arrives as a heavy body and throws the first one out.", [SIDE]),
+  kMorph: { group: "From one picture to the next", text: "A word becomes another by its outline, letter into letter. Three to six letters, close in length.", sets: [D(0.4, 2, 0.9), ["swell", "Thicker half way", 0, 0.04, 0.002, 0.008]], html: () => plates(), setup: 'kFit("#wa", 0.6); kFit("#wb", 0.6);\n', line: (v, o) => `kMorph(tl, document.querySelector("#wa"), document.querySelector("#wb"), 0.7, ${v.d}${o(["d"])});` },
+  kFocus: turn("kFocus", 1.2, "The lens leaves what is near for what is far, behind it.", [SIDE, ["blur", "Blur, px", 6, 80, 2, 34], ["bloom", "Glow", 0, 1.5, 0.05, 0.8]]),
+};
+const START = { move: "kDrop", w: "BREAD", w2: "BOARD", font: "Archivo", ground: "#f2c230", next: "#1f4fd8" };
+const state = { ...START, v: {} }; let live = null, kept = null, playing = !matchMedia("(prefers-reduced-motion: reduce)").matches, t = 0, turnNo = 0;
+
+const esc = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`), ink = (hex) => { const [r, g, b] = [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2); return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.3 ? "#15161a" : "#ffffff"; };
+const start = (s) => s[s.length - 1], values = (m, v) => Object.fromEntries(MOVES[m].sets.map((s) => [s[0], v[s[0]] ?? start(s)]));
+const hole = (w) => Math.max(0, [...w.replace(/\s/g, "")].findIndex((c) => /[abdegopqABDOPQR04689&]/.test(c)));
+/* The options that differ from the kit's own, written as a person would. skip: written elsewhere. more: always written. own: the kit's own value when the page starts from another. */
+function options(m, v) {
+  return (skip = [], more = "", own = {}) => {
+    const out = more ? [more] : [];
+    for (const s of MOVES[m].sets) { const [name] = s, value = v[name], usual = name in own ? own[name] : start(s); if (!skip.includes(name) && String(value) !== String(usual)) out.push(`${name}: ${isNaN(value) && value !== "null" ? JSON.stringify(value) : value}`); }
+    return out.length ? `, { ${out.join(", ")} }` : "";
+  };
+}
+/* Everything one stage needs, as one page. kit: where the kit is, seen from the page. */
+function scene(s, kit) {
+  const move = MOVES[s.move], v = values(s.move, s.v), [file, range, weight, stretch, style] = FONTS[s.font], font = `${style ? style + " " : ""}${weight} 200px '${s.font}'`;
+  if (move.hole && s.v.letter == null) v.letter = hole(s.w);
+  const put = (text, js) => text.replace(/%([12f])(q?)/g, (_, k, q) => { const raw = k === "f" ? font : k === "1" ? s.w : s.w2; return q ? JSON.stringify(raw).replace(/</g, "\\u003c") : js ? raw : esc(raw); });
+  const line = put(move.line(v, options(s.move, v)), true), setup = move.setup ?? 'kFit("#word", 0.75);\n';
+  return { line, v, page: `<!doctype html>
+<html><head><meta charset="utf-8"><script src="${GSAP}"><\/script>${["motion", "type", "turns"].map((f) => `<script src="${kit}${f}.js"><\/script>`).join("")}
+<style>@font-face{font-family:"${s.font}";src:url(${kit}fonts/${file}.woff2) format("woff2");font-weight:${range};${stretch ? `font-stretch:${stretch};` : ""}${style ? `font-style:${style};` : ""}}
+:root{--k-accent:${s.next}} body{margin:0} #film{position:relative;width:1920px;height:1080px;overflow:hidden;background:${s.ground};color:${ink(s.ground)};font:${font.replace("200px", "200px/1")}}
+#film>h1,.plate>h1{position:absolute;left:0;right:0;top:0;bottom:0;margin:auto;height:max-content;width:max-content;max-width:1760px;font:inherit;text-align:center}
+.plate{position:absolute;inset:0;overflow:hidden;background:${s.ground}} .next{background:${s.next};color:${ink(s.next)}} #road{position:absolute;inset:0;opacity:.25} #who{color:${s.next}}
+.box{position:absolute;left:180px;top:560px;width:520px;height:340px;border-radius:36px;background:${s.next};color:${ink(s.next)};display:grid;place-items:center;font-size:110px} .big{left:760px;top:150px;width:980px;height:780px;border-radius:64px;background:${s.ground};color:${ink(s.ground)};font-size:220px}
+#ball{position:absolute;left:210px;top:440px;width:200px;height:200px;border-radius:50%;background:${s.next}}
+.view{background:${s.next}} .view i{position:absolute;width:2600px;height:2600px;border-radius:50%;left:-700px;top:420px;background:#0e2a86} .view i+i{left:200px;top:640px;background:#e8512f} .view i+i+i{left:-300px;top:860px;background:#ffe9c7}</style></head>
+<body><div id="film" data-composition-id="film" data-start="0" data-width="1920" data-height="1080" data-duration="4" data-fps="30">${put(move.html ? move.html(v) : word())}</div>
+<script>
+window.__timelines = window.__timelines || {};
+const tl = gsap.timeline({ paused: true });
+window.ready = document.fonts.load(${JSON.stringify(font)}).then(() => {
+${setup}${line}
+window.__timelines.film = tl;
+});
+<\/script></body></html>` };
+}
+async function build(s, note) {
+  const box = Object.assign(document.createElement("div"), { className: "stage" }), frame = document.createElement("iframe"), { page, line, v } = scene(s, "../kit/");
+  frame.title = "Stage"; frame.style.visibility = "hidden"; frame.srcdoc = page; box.append(frame); if (note) box.append(Object.assign(document.createElement("p"), { textContent: note }));
+  const loaded = new Promise((ok) => { frame.onload = ok; }); $("stages").append(box);
+  const it = { box, frame, line, v, state: s, error: "", end: 1, cues: [] };
+  await loaded;
+  const w = frame.contentWindow; if (!w.gsap) it.error = "GSAP did not load: this page needs the network for it.";
+  else try { await w.ready; it.tl = w.__timelines.film; it.end = it.tl.duration(); it.cues = (w.__kCues || []).map((c) => [c.kind, c.t]); } catch (e) { it.error = e.message; }
+  return it;
+}
+const size = () => { for (const it of [kept, live]) if (it) { const k = Math.min(it.box.clientWidth / 1920, (it.box.clientHeight - (kept ? 26 : 0)) / 1080); it.frame.style.transform = `scale(${k}) translate(-50%,-50%)`; } };
+const length = () => Math.max(live?.end || 1, kept?.end || 0) + 0.7;
+function show() {
+  const fps = +$("fps").value, snap = Math.floor(t * fps + 1e-6) / fps;
+  for (const it of [kept, live]) if (it?.tl) it.tl.time(Math.min(snap, it.end));
+  $("at").value = t / length(); $("time").textContent = `${snap.toFixed(2)} s, frame ${Math.round(snap * fps)}`;
+}
+async function refresh() {
+  const mine = ++turnNo, s = structuredClone(state), made = await build(s, kept ? "Now" : "");
+  if (mine !== turnNo) return made.box.remove();
+  live?.box.remove(); live = made; size(); made.frame.style.visibility = "";
+  $("code").textContent = made.line; $("error").textContent = made.error;
+  $("cues").replaceChildren(...made.cues.slice(0, 6).map(([kind, at]) => Object.assign(document.createElement("span"), { textContent: kind, style: `left:${(100 * at) / length()}%`, title: `A ${kind} sounds at ${at.toFixed(2)} s` })));
+  if (t > length()) t = 0; show();
+  const plain = Object.fromEntries(Object.entries(state).filter(([k, x]) => k !== "v" && x !== START[k])); history.replaceState(null, "", "#" + new URLSearchParams({ move: state.move, ...plain, ...state.v }));
+}
+let wait; const soon = () => { clearTimeout(wait); wait = setTimeout(refresh, 90); };
+function settings() {
+  const m = MOVES[state.move]; $("name").textContent = state.move; $("for").textContent = m.text; $("said").textContent = "";
+  $("sets").replaceChildren(...m.sets.map((s) => {
+    const [name, words] = s, row = document.createElement("label"), pick = typeof s[2] === "object", out = document.createElement("output"), field = document.createElement(pick ? "select" : "input");
+    row.className = "set"; row.append(words, pick ? "" : out, field);
+    if (pick) field.append(...Object.entries(s[2]).map(([value, text]) => new Option(text, value))); else Object.assign(field, { type: "range", min: s[2], max: name === "letter" ? Math.max(1, [...state.w.replace(/\s/g, "")].length - 1) : s[3], step: s[4] });
+    const now = () => state.v[name] ?? (name === "letter" && m.hole ? hole(state.w) : start(s)), tell = () => { out.textContent = name === "letter" ? [...state.w.replace(/\s/g, "")][now()] ?? "" : now(); row.classList.toggle("moved", String(now()) !== String(start(s))); };
+    field.value = now(); tell(); field.oninput = () => { state.v[name] = pick ? field.value : +field.value; tell(); soon(); }; return row;
+  }));
+}
+function choose(move) {
+  state.move = move; state.v = {}; if (MOVES[move].figure && !/\d/.test(state.w)) $("w").value = state.w = "48,260"; else if (!MOVES[move].figure && state.w === "48,260") $("w").value = state.w = START.w;
+  for (const b of document.querySelectorAll("nav button")) b.setAttribute("aria-current", b.textContent === move); t = 0; settings(); refresh();
+}
+const pause = (on) => { playing = !on; $("play").textContent = playing ? "Pause" : "Play"; };
+const step = (n) => { pause(true); const fps = +$("fps").value; t = Math.min(length(), Math.max(0, (Math.floor(t * fps + 1e-6) + n) / fps)); show(); };
+const say = (text) => { $("said").textContent = text; }, copy = (text, done) => navigator.clipboard.writeText(text).then(() => say(done), () => { getSelection().selectAllChildren($("code")); say("The browser refused. The line is selected: copy it from here."); });
+let group; for (const [name, m] of Object.entries(MOVES)) { if (m.group !== group) document.querySelector("nav").append(Object.assign(document.createElement("h2"), { textContent: group = m.group })); document.querySelector("nav").append(Object.assign(document.createElement("button"), { textContent: name, onclick: () => choose(name) })); }
+$("font").append(...Object.keys(FONTS).map((f) => new Option(f)));
+for (const id of ["w", "w2", "font", "ground", "next"]) $(id).oninput = () => { if ($(id).value.trim()) state[id] = $(id).value.trim(); if (id === "w") { delete state.v.letter; settings(); } soon(); };
+$("play").onclick = () => pause(playing); $("back").onclick = () => step(-1); $("on").onclick = () => step(1); $("fps").onchange = show;
+$("at").oninput = () => { pause(true); t = $("at").value * length(); show(); };
+$("copy").onclick = () => copy(live.line, "Copied."); $("page").onclick = () => copy(scene(state, "assets/kit/").page, "Copied. Save it as index.html beside assets/kit.");
+$("reset").onclick = () => { state.v = {}; settings(); refresh(); };
+$("keep").onclick = async () => {
+  if (kept) { kept.box.remove(); kept = null; $("keep").textContent = "Keep to compare"; say(""); return refresh(); }
+  kept = await build(structuredClone(state), `Kept: ${live.line}`); $("stages").prepend(kept.box); kept.frame.style.visibility = ""; $("keep").textContent = "Stop comparing"; say("Change the settings or the move: both play on one clock."); refresh();
+};
+addEventListener("resize", size);
+addEventListener("keydown", (e) => { if (/INPUT|SELECT/.test(e.target.tagName) && e.target.type !== "range") return; if (e.key === " " && e.target.tagName !== "BUTTON") { e.preventDefault(); pause(playing); } else if (e.target.type !== "range" && /^Arrow(Left|Right)$/.test(e.key)) { e.preventDefault(); step(e.key === "ArrowLeft" ? -1 : 1); } });
+const asked = new URLSearchParams(location.hash.slice(1)); for (const k of Object.keys(START)) if (asked.get(k)) state[k] = asked.get(k);
+if (!Object.hasOwn(MOVES, state.move)) state.move = START.move; if (!Object.hasOwn(FONTS, state.font)) state.font = START.font; for (const k of ["ground", "next"]) if (!/^#[0-9a-f]{6}$/i.test(state[k])) state[k] = START[k];
+for (const s of MOVES[state.move].sets) { const x = asked.get(s[0]); if (x == null) continue; if (typeof s[2] === "object") { if (Object.hasOwn(s[2], x)) state.v[s[0]] = x; } else if (x !== "" && isFinite(x)) state.v[s[0]] = Math.min(s[3], Math.max(s[2], +x)); }
+for (const id of ["w", "w2", "font", "ground", "next"]) $(id).value = state[id];
+const first = { ...state.v }; pause(!playing); { const m = state.move, w = state.w; choose(m); state.w = $("w").value = MOVES[m].figure && !/\d/.test(w) ? state.w : w; state.v = first; settings(); refresh(); }
+let last = 0; requestAnimationFrame(function tick(now) { const dt = Math.min(0.1, (now - last) / 1000); last = now; if (playing && live?.tl) { t += dt * $("speed").value; if (t > length()) t = 0; show(); } requestAnimationFrame(tick); });
+</script></body></html>

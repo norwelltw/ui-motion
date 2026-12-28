@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <script src="assets/kit/motion.js"></script>
+    <script src="assets/kit/turns.js"></script>
+    <style>
+      @font-face { font-family: "Anton"; src: url("assets/kit/fonts/anton-latin.woff2") format("woff2"); ascent-override: 86%; descent-override: 0%; line-gap-override: 0%; }
+      @font-face { font-family: "Archivo"; src: url("assets/kit/fonts/archivo-latin.woff2") format("woff2"); font-weight: 100 900; }
+      :root { --cobalt: #1c35d9; --tomato: #ff4a26; --butter: #ffd23a; --cream: #f3eee2; --ink: #111118; --sea: #07615c; --pink: #ff9dbd; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--ink); }
+      #film { position: relative; width: 1920px; height: 1080px; overflow: hidden; }
+      .p { position: absolute; inset: 0; overflow: hidden; font: 700 40px/1.2 "Archivo", sans-serif; color: var(--ink); }
+      .p * { position: absolute; }
+      .an { font-family: "Anton", sans-serif; font-weight: 400; line-height: .86; text-transform: uppercase; white-space: nowrap; font-synthesis: none; }
+      .lb { font-weight: 800; font-size: 40px; letter-spacing: .14em; text-transform: uppercase; white-space: nowrap; }
+      svg.fill { inset: 0; width: 1920px; height: 1080px; }
+      svg.fill * { position: static; }
+
+      #s1 { background: var(--cobalt); color: var(--cream); }
+      #s1 .an { left: 110px; font-size: 500px; }
+      #s1 .lb { left: 120px; top: 72px; }
+      #s1w { color: var(--butter); }
+
+      #s2 { background: var(--tomato); color: var(--ink); }
+      #s2 #temp { left: 100px; top: 150px; font-size: 760px; }
+      #s2 .lb { left: 116px; top: 912px; }
+      #sun { left: 1330px; top: 130px; width: 430px; height: 430px; border-radius: 215px; background: var(--butter); }
+      #s2 .note { left: 1334px; top: 912px; }
+
+      #s3 { background: var(--cream); }
+      #s3 .big { left: 100px; top: 120px; font-size: 440px; }
+      #s3 .day { left: 112px; top: 560px; font-size: 150px; color: var(--cobalt); }
+      #meet { left: 110px; top: 800px; width: 760px; height: 150px; border-radius: 75px; background: var(--tomato); color: #fff; display: flex; align-items: center; justify-content: center; font: 800 52px "Archivo", sans-serif; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+      #hole { left: 1180px; top: 210px; width: 620px; height: 620px; border-radius: 310px; background: var(--sea); }
+
+      #s4 { background: var(--sea); color: var(--cream); }
+      #s4 .an { left: 0; width: 1920px; text-align: center; top: 330px; font-size: 300px; }
+
+      #s5 { background: var(--butter); }
+      #s5 .an { left: 100px; top: 100px; font-size: 470px; }
+      #s5 #in { top: 560px; color: var(--cobalt); }
+
+      #s6 { background: var(--cream); }
+      #s6 h2 { left: 110px; top: 90px; font-size: 40px; }
+      .row { left: 100px; width: 1720px; height: 260px; border-top: 8px solid var(--ink); }
+      .row .an { left: 0; top: 34px; font-size: 210px; }
+      .row .lb { right: 0; top: 112px; }
+
+      #s7 { background: var(--cobalt); color: var(--cream); }
+      #s7 #n { left: 100px; top: 120px; font-size: 800px; color: var(--pink); }
+      #s7 .t { left: 1100px; font-size: 230px; }
+      #s7 .lb { left: 1106px; top: 800px; }
+
+      #s8 { background: var(--pink); }
+      #s8 .an { left: 0; width: 1920px; text-align: center; }
+      #s8 .lb { left: 0; width: 1920px; text-align: center; top: 92px; }
+      #s8 #date { top: 190px; font-size: 800px; }
+
+      #s9 { background: var(--sea); color: var(--butter); }
+      #brr { left: 210px; top: 230px; font-size: 650px; }
+      
+      #s10 { background: var(--tomato); color: var(--cream); }
+      #warm { left: 160px; top: 230px; font-size: 650px; }
+      #s10 .lb { left: 180px; top: 900px; color: var(--ink); }
+
+      #s11 { background: var(--ink); color: var(--cream); }
+      #s11 .an { left: 0; width: 1920px; text-align: center; top: 300px; font-size: 330px; }
+      #s11 .lb { left: 0; width: 1920px; text-align: center; top: 700px; color: var(--butter); }
+    </style>
+  </head>
+  <body>
+    <div id="film" data-composition-id="turns" data-start="0" data-width="1920" data-height="1080" data-duration="16" data-fps="30">
+      <section class="p" id="s1">
+        <b class="lb">Tide Club</b>
+        <span class="an" id="s1c" style="top:150px">Cold</span>
+        <span class="an" id="s1w" style="top:610px">water.</span>
+      </section>
+      <section class="p" id="s2">
+        <span class="an" id="temp">11°</span>
+        <i id="sun"></i>
+        <b class="lb">The sea this morning</b>
+        <b class="lb note">7:12</b>
+      </section>
+      <section class="p" id="s3">
+        <span class="an big">7 AM</span>
+        <span class="an day">Saturday</span>
+        <span id="meet">Meet at the steps</span>
+        <i id="hole"></i>
+      </section>
+      <section class="p" id="s4">
+        <span class="an" id="breathe">Breathe</span>
+      </section>
+      <section class="p" id="s5">
+        <span class="an">Then get</span>
+        <span class="an" id="in">all in.</span>
+        <svg class="fill" viewBox="0 0 1920 1080"><path id="wave" fill="none" stroke="#111118" stroke-width="26" d="M1400 800q90-80 180 0t180 0t180 0t180 0"/></svg>
+      </section>
+      <section class="p" id="s6">
+        <h2 data-layout-allow-overlap class="lb">Bring three things</h2>
+        <div class="row" style="top:180px"><span data-layout-allow-overlap class="an">Towel</span><b data-layout-allow-overlap class="lb">the big one</b></div>
+        <div class="row" style="top:470px; color:var(--cobalt)"><span data-layout-allow-overlap class="an">Wool hat</span><b data-layout-allow-overlap class="lb">keep it on</b></div>
+        <div class="row" style="top:760px; color:#e63c1a"><span data-layout-allow-overlap class="an">Hot flask</span><b data-layout-allow-overlap class="lb">share it</b></div>
+      </section>
+      <section class="p" id="s7">
+        <span data-layout-allow-overlap class="an" id="n">48</span>
+        <span data-layout-allow-overlap class="an t" style="top:250px">people</span>
+        <span data-layout-allow-overlap class="an t" style="top:510px">went in</span>
+        <b data-layout-allow-overlap class="lb">last Saturday</b>
+      </section>
+      <section class="p" id="s8">
+        <b data-layout-allow-overlap class="lb">Next swim · December</b>
+        <span data-layout-allow-overlap class="an" id="date">27</span>
+      </section>
+      <section class="p" id="s9">
+        <span class="an" id="brr">BRRR</span>
+      </section>
+      <section class="p" id="s10">
+        <span data-layout-allow-overlap class="an" id="warm">WARM</span>
+        <b data-layout-allow-overlap class="lb">glowing</b>
+      </section>
+      <section class="p" id="s11">
+        <span data-layout-allow-overlap class="an">Tide Club</span>
+        <b data-layout-allow-overlap class="lb">Every Saturday · the harbour steps · free</b>
+      </section>
+    </div>
+    <script>
+      const $ = (s) => document.querySelector(s);
+      const tl = gsap.timeline({ paused: true });
+      /* each picture breathes on its own while it is up: the turns have to carry something alive */
+      const live = (s, from, to, vars) => tl.fromTo(s, vars, { x: 0, y: 0, scale: 1, duration: to - from, ease: "power2.out", immediateRender: true }, from);
+      live("#s1c", 0, 1.3, { x: -60 }); live("#s1w", 0, 1.3, { x: 90 });
+      live("#temp", 0.9, 2.3, { x: 140 });
+      live("#breathe", 3.6, 4.7, { scale: 0.9 });
+      tl.to("#wave", { x: -180, duration: 2.6, ease: "none" }, 5.3);
+      tl.from("#s6 .row .an", { x: -90, duration: 0.8, ease: "power3.out", stagger: 0.12 }, 7.2);
+      /* words leave before a silhouette opens over them, and arrive after it has taken the frame */
+      tl.to("#breathe", { scale: 0, duration: 0.3, ease: "back.in(2)" }, 4.72);
+      tl.from(["#s5 .an:not(#in)", "#in"], { y: 1100, duration: 0.55, ease: "back.out(1.3)", stagger: 0.07, immediateRender: true }, 6.08);
+      tl.from("#wave", { opacity: 0, duration: 0.2 }, 6.5);
+      kRoll(tl, $("#n"), 9.0, { from: 31, spring: [0.9, 0] });
+      live("#date", 10.1, 11.4, { scale: 1.12 });
+      tl.fromTo("#s11 .an", { scale: 1.06 }, { scale: 1, duration: 2, ease: "power2.out" }, 14.0);
+
+      kWhip(tl, $("#s1"), $("#s2"), 0.9, 0.55, { dir: "left" });
+      kMatch(tl, $("#sun"), $("#meet"), 2.0, 0.95, { arc: -0.24 });
+      kDive(tl, $("#s3"), $("#s4"), 3.5, 1.1, { into: $("#hole") });
+      kStencil(tl, $("#s4"), $("#s5"), 5.0, 1.45, { shape: "IN", font: "400 200px Anton", from: [0.5, 0.5] });
+      kFold(tl, $("#s5"), $("#s6"), 6.95, 1.0, { n: 4 });
+      kFlaps(tl, $("#s6"), $("#s7"), 8.4, 1.25, { from: [0, 1] });
+      kPeel(tl, $("#s7"), $("#s8"), 10.05, 1.0, { cue: "paper" });
+      kKnock(tl, $("#s8"), $("#s9"), 11.35, 0.9, { dir: "left" });
+      kMorph(tl, $("#brr"), $("#warm"), 12.7, 0.85);
+      kFocus(tl, $("#s10"), $("#s11"), 13.95, 1.15, { dir: "left" });
+      tl.set({}, {}, 16);
+      window.__timelines = { turns: tl };
+    </script>
+  </body>
+</html>

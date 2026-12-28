@@ -1,0 +1,16 @@
+name: checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: python3 -m pip install --break-system-packages numpy pillow
+      - run: for f in skills/ui-motion/kit/*.js skills/ui-motion/scripts/*.mjs skills/ui-motion/scripts/lib/*.mjs; do node --check "$f"; done
+      - run: python3 -m compileall -q skills/ui-motion/scripts
+      - run: node --test tests/*.test.mjs

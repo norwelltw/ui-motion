@@ -1,0 +1,23 @@
+<!doctype html>
+<!-- What stage.js takes: every matter and copies repainted, a second fall, a shape that becomes a figure, a picture of HTML in a font from elsewhere. -->
+<html><head><meta charset="utf-8">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat&display=swap"><link rel="stylesheet" href="assets/kit/looks/swiss.css">
+<script src="assets/kit/motion.js"></script><script src="assets/kit/vendor/three.min.js"></script><script src="assets/kit/vendor/cannon.min.js"></script><script src="assets/kit/stage.js"></script>
+<style>body{margin:0}#film{position:relative;width:1920px;height:1080px}canvas{width:1920px;height:1080px}.stage-src{position:absolute;visibility:hidden}</style></head><body>
+<div id="film" data-composition-id="film" data-width="1920" data-height="1080" data-duration="6" data-fps="30"><canvas class="stage"></canvas>
+<div class="stage-src" id="card" style="width:300px;height:180px;background:#123;color:#fff;font:400 60px Caveat;padding:20px;box-sizing:border-box">Hello shot</div></div><script>
+const S = Stage.film({ ground: "#eeeae2", light: "studio" });
+S.start(async (S) => {
+  S.cam.high = 13; S.cam.y = 3.2; S.cam.pitch = 22;
+  ["matte", "gloss", "rubber", "metal", "glass", "frost", "jelly", "ink", "lamp"].forEach((matter, i) => S.paint(S.ball(0.8, { x: (i - 4) * 2.1, z: -2, color: "#ff4a26", matter }), 1, 0.5, "#1c55ff"));
+  S.paint(S.word("PAINT", { size: 1, x: -6, z: 2, color: "#ff4a26", matter: "satin" }), 1, 0.5, "#1c55ff");
+  const c = S.many(24, S.box(0.5, 0.5, 0.5, { color: "#ffc83d", matter: "gloss" }), (i) => ({ x: 1 + (i % 6) * 0.9, y: 5 + Math.floor(i / 6), z: 2, color: i % 2 ? "#ff4a26" : undefined }));
+  S.paint(c.slice(0, 12), 1, 0.5, "#07a060");
+  S.fall(c, 3.6, { d: 2, v: () => [0, 6, 0], gap: 0.02 });
+  S.fall(c, 0.5, { d: 1.5 });
+  S.print({ text: "no font given", size: 0.6 }, { x: 0, z: 4.6 });
+  S.morph(S.solid({ draw: (g) => { g.arc(50, 50, 50, 0, 7); g.fill(); }, w: 100, h: 100 }, { size: 1, x: -1.4, z: 2, y: 0.6 }), { text: "7" }, 1, 0.5);
+  S.card(3, 1.8, { x: 6.8, y: 4.4, z: -3, face: await S.shot("#card") });
+  window.__timelines = { film: S.tl };
+});
+</script></body></html>

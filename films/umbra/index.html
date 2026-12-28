@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1920, height=1080" />
+<title>Umbra: take the cool side</title>
+<script src="assets/gsap.min.js"></script>
+<script src="assets/kit/motion.js"></script>
+<script src="assets/kit/vendor/three.min.js"></script>
+<script src="scene.js"></script>
+<style>
+  @font-face { font-family: "Arch"; src: url("assets/kit/fonts/archivo-latin.woff2") format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; }
+  :root { --shade: #1b2a66; --cream: #fff4dd; --sun: #ff4d1f; --ink: #141d47; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--shade); }
+  #film { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: var(--shade); font-family: "Arch", sans-serif; font-weight: 900; }
+  #view { position: absolute; inset: 0; clip-path: inset(var(--t, 0px) var(--r, 0px) var(--b, 0px) var(--l, 0px) round var(--rad, 0px)); }
+  canvas#gl, canvas#grain { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+  canvas#grain { mix-blend-mode: soft-light; opacity: .55; pointer-events: none; }
+  .w { position: absolute; white-space: nowrap; line-height: .98; letter-spacing: -.02em; visibility: hidden; }
+  .big { font-size: 150px; font-stretch: 112%; }
+  .cream { color: var(--cream); } .ink { color: var(--ink); }
+  .line { display: block; }
+  #hook { left: 80px; top: 70px; font-size: 112px; font-stretch: 100%; color: var(--cream); background: var(--ink); padding: 34px 48px 34px; border-radius: 34px; visibility: visible; }
+  #ask { left: 120px; top: 300px; font-size: 128px; color: var(--cream); }
+  #draw { left: 120px; top: 190px; font-size: 118px; color: var(--cream); }
+  #plus { left: 112px; top: 600px; font-size: 250px; color: var(--sun); font-stretch: 100%; }
+  #than { left: 124px; top: 860px; font-size: 64px; color: var(--cream); font-weight: 600; }
+  #phone { position: absolute; left: 1220px; top: 30px; width: 540px; height: 1020px; border: 18px solid #0b0f26; border-radius: 86px; box-shadow: 0 0 0 3px #6f7bb8, 0 50px 90px rgba(5,8,30,.5); visibility: hidden; }
+  #phone i { position: absolute; left: 50%; top: 18px; width: 140px; height: 38px; margin-left: -70px; background: #0b0f26; border-radius: 20px; }
+  .ui { position: absolute; left: 1262px; width: 456px; background: var(--cream); color: var(--ink); border-radius: 30px; visibility: hidden; white-space: nowrap; box-shadow: 0 14px 40px rgba(14,20,60,.35); }
+  #search { top: 120px; height: 100px; padding: 0 30px; display: flex; align-items: center; gap: 18px; font-size: 40px; font-weight: 700; }
+  #search s { width: 22px; height: 22px; border-radius: 50%; border: 7px solid var(--sun); flex: none; }
+  #search .ph { opacity: .5; }
+  #short, #cool { height: 96px; padding: 0 30px; display: flex; align-items: center; justify-content: space-between; font-size: 40px; font-weight: 700; }
+  #short { top: 792px; } #cool { top: 904px; background: var(--shade); color: var(--cream); border: 4px solid var(--cream); }
+  #short b, #cool b { font-weight: 900; }
+  #clock { left: 100px; top: 80px; padding: 24px 40px 20px; border-radius: 28px; background: var(--ink); color: var(--cream); font-size: 150px; font-variant-numeric: tabular-nums; font-stretch: 100%; }
+  #minute { left: 100px; top: 800px; font-size: 100px; color: var(--cream); background: var(--ink); padding: 26px 40px 24px; border-radius: 28px; }
+  #from { left: 100px; top: 955px; font-size: 52px; font-weight: 700; color: var(--ink); background: var(--cream); padding: 14px 30px; border-radius: 18px; }
+  #opens { left: 80px; top: 740px; font-size: 60px; color: var(--ink); font-weight: 700; background: var(--cream); padding: 10px 30px 12px; border-radius: 20px; }
+  .city { left: 80px; top: 840px; font-size: 150px; color: var(--cream); background: var(--ink); padding: 14px 40px 20px; border-radius: 34px; font-stretch: 110%; }
+  #take { left: 0; width: 1920px; top: 548px; text-align: center; font-size: 132px; color: var(--cream); }
+  #free { left: 0; width: 1920px; top: 712px; text-align: center; font-size: 60px; font-weight: 700; color: var(--cream); }
+  #where { left: 0; width: 1920px; top: 800px; text-align: center; font-size: 44px; font-weight: 600; color: #dfe5ff; }
+</style>
+</head>
+<body>
+<div data-hf-id="hf-zqj5" id="film" data-composition-id="film" data-start="0" data-duration="20" data-width="1920" data-height="1080" data-fps="30">
+  <!-- ui-motion:sound (written by scripts/sound.mjs from the kCue marks: change the cues, then run it again) -->
+  <audio id="music" data-timeline-role="music" class="clip" src="assets/music/963.mp3" data-start="0" data-duration="16.3" data-media-start="46.66" data-volume="0.668" data-automation="{&quot;version&quot;:1,&quot;lanes&quot;:[{&quot;target&quot;:&quot;volume&quot;,&quot;points&quot;:[{&quot;t&quot;:0,&quot;v&quot;:1},{&quot;t&quot;:0.953,&quot;v&quot;:1},{&quot;t&quot;:1.013,&quot;v&quot;:0.631},{&quot;t&quot;:1.113,&quot;v&quot;:0.631},{&quot;t&quot;:1.363,&quot;v&quot;:1},{&quot;t&quot;:3.453,&quot;v&quot;:1},{&quot;t&quot;:3.513,&quot;v&quot;:0.631},{&quot;t&quot;:3.613,&quot;v&quot;:0.631},{&quot;t&quot;:3.863,&quot;v&quot;:1},{&quot;t&quot;:4.323,&quot;v&quot;:1},{&quot;t&quot;:4.383,&quot;v&quot;:0.631},{&quot;t&quot;:4.483,&quot;v&quot;:0.631},{&quot;t&quot;:4.573,&quot;v&quot;:0.7638},{&quot;t&quot;:4.633,&quot;v&quot;:0.631},{&quot;t&quot;:4.733,&quot;v&quot;:0.631},{&quot;t&quot;:4.823,&quot;v&quot;:0.7638},{&quot;t&quot;:4.883,&quot;v&quot;:0.631},{&quot;t&quot;:4.983,&quot;v&quot;:0.631},{&quot;t&quot;:5.233,&quot;v&quot;:1},{&quot;t&quot;:5.323,&quot;v&quot;:1},{&quot;t&quot;:5.383,&quot;v&quot;:0.631},{&quot;t&quot;:5.483,&quot;v&quot;:0.631},{&quot;t&quot;:5.733,&quot;v&quot;:1},{&quot;t&quot;:6.373,&quot;v&quot;:1},{&quot;t&quot;:6.433,&quot;v&quot;:0.631},{&quot;t&quot;:6.533,&quot;v&quot;:0.631},{&quot;t&quot;:6.783,&quot;v&quot;:1},{&quot;t&quot;:7.123,&quot;v&quot;:1},{&quot;t&quot;:7.183,&quot;v&quot;:0.631},{&quot;t&quot;:7.283,&quot;v&quot;:0.631},{&quot;t&quot;:7.533,&quot;v&quot;:1},{&quot;t&quot;:8.073,&quot;v&quot;:1},{&quot;t&quot;:8.133,&quot;v&quot;:0.631},{&quot;t&quot;:8.223,&quot;v&quot;:0.631},{&quot;t&quot;:8.233,&quot;v&quot;:0.631},{&quot;t&quot;:8.283,&quot;v&quot;:0.4467},{&quot;t&quot;:8.483,&quot;v&quot;:0.4467},{&quot;t&quot;:8.533,&quot;v&quot;:0.4467},{&quot;t&quot;:9.083,&quot;v&quot;:1},{&quot;t&quot;:9.753,&quot;v&quot;:1},{&quot;t&quot;:9.813,&quot;v&quot;:0.631},{&quot;t&quot;:9.913,&quot;v&quot;:0.631},{&quot;t&quot;:10.163,&quot;v&quot;:1},{&quot;t&quot;:10.973,&quot;v&quot;:1},{&quot;t&quot;:11.033,&quot;v&quot;:0.631},{&quot;t&quot;:11.133,&quot;v&quot;:0.631},{&quot;t&quot;:11.383,&quot;v&quot;:1},{&quot;t&quot;:11.873,&quot;v&quot;:1},{&quot;t&quot;:11.933,&quot;v&quot;:0.631},{&quot;t&quot;:12.033,&quot;v&quot;:0.631},{&quot;t&quot;:12.283,&quot;v&quot;:1},{&quot;t&quot;:12.723,&quot;v&quot;:1},{&quot;t&quot;:12.783,&quot;v&quot;:0.631},{&quot;t&quot;:12.883,&quot;v&quot;:0.631},{&quot;t&quot;:13.133,&quot;v&quot;:1},{&quot;t&quot;:13.653,&quot;v&quot;:1},{&quot;t&quot;:13.713,&quot;v&quot;:0.631},{&quot;t&quot;:13.813,&quot;v&quot;:0.631},{&quot;t&quot;:14.063,&quot;v&quot;:1},{&quot;t&quot;:14.633,&quot;v&quot;:1},{&quot;t&quot;:14.693,&quot;v&quot;:0.631},{&quot;t&quot;:14.793,&quot;v&quot;:0.631},{&quot;t&quot;:15.043,&quot;v&quot;:1},{&quot;t&quot;:15.633,&quot;v&quot;:1},{&quot;t&quot;:15.693,&quot;v&quot;:0.631},{&quot;t&quot;:15.793,&quot;v&quot;:0.631},{&quot;t&quot;:16.043,&quot;v&quot;:1}]}]}" data-fade-in="0.25" data-fade-out="0.05" data-track-index="40"></audio>
+  <audio id="music-2" data-timeline-role="music" class="clip" src="assets/music/963.mp3" data-start="16.55" data-duration="3.45" data-media-start="63.21" data-volume="0.668" data-automation="{&quot;version&quot;:1,&quot;lanes&quot;:[{&quot;target&quot;:&quot;volume&quot;,&quot;points&quot;:[{&quot;t&quot;:0,&quot;v&quot;:1},{&quot;t&quot;:0.473,&quot;v&quot;:1},{&quot;t&quot;:0.533,&quot;v&quot;:0.4467},{&quot;t&quot;:0.783,&quot;v&quot;:0.4467},{&quot;t&quot;:1.023,&quot;v&quot;:0.6881},{&quot;t&quot;:1.083,&quot;v&quot;:0.631},{&quot;t&quot;:1.183,&quot;v&quot;:0.631},{&quot;t&quot;:1.333,&quot;v&quot;:0.8524},{&quot;t&quot;:1.433,&quot;v&quot;:1},{&quot;t&quot;:1.623,&quot;v&quot;:1},{&quot;t&quot;:1.683,&quot;v&quot;:0.631},{&quot;t&quot;:1.783,&quot;v&quot;:0.631},{&quot;t&quot;:2.033,&quot;v&quot;:1}]}]}" data-fade-in="0.01" data-fade-out="0.862" data-track-index="40"></audio>
+  <audio id="sfx-1" class="clip" src="assets/sfx/01-whoosh.wav" data-start="0.581" data-duration="1.7" data-volume="0.282" data-track-index="41"></audio>
+  <audio id="sfx-2" class="clip" src="assets/sfx/02-whoosh.wav" data-start="3.186" data-duration="1.43" data-volume="0.382" data-track-index="41"></audio>
+  <audio id="sfx-3" class="clip" src="assets/sfx/03-switch.wav" data-start="4.383" data-duration="0.515" data-volume="0.662" data-track-index="42"></audio>
+  <audio id="sfx-4" class="clip" src="assets/sfx/04-switch.wav" data-start="4.633" data-duration="0.5" data-volume="0.55" data-track-index="41"></audio>
+  <audio id="sfx-5" class="clip" src="assets/sfx/05-switch.wav" data-start="4.883" data-duration="0.509" data-volume="0.827" data-track-index="43"></audio>
+  <audio id="sfx-6" class="clip" src="assets/sfx/06-wood.wav" data-start="5.383" data-duration="0.63" data-volume="0.696" data-track-index="41"></audio>
+  <audio id="sfx-7" class="clip" src="assets/sfx/07-note.wav" data-start="6.433" data-duration="1.45" data-volume="0.188" data-track-index="41"></audio>
+  <audio id="sfx-8" class="clip" src="assets/sfx/08-note.wav" data-start="7.183" data-duration="1.45" data-volume="0.239" data-track-index="42"></audio>
+  <audio id="sfx-9" class="clip" src="assets/sfx/09-pop.wav" data-start="8.018" data-duration="0.875" data-volume="0.647" data-fade-out="0.12" data-track-index="41"></audio>
+  <audio id="sfx-10" class="clip" src="assets/sfx/10-impact.wav" data-start="8.233" data-duration="2.466" data-volume="0.562" data-track-index="43"></audio>
+  <audio id="sfx-11" class="clip" src="assets/sfx/11-whoosh.wav" data-start="9.451" data-duration="1.295" data-volume="0.344" data-track-index="41"></audio>
+  <audio id="sfx-12" class="clip" src="assets/sfx/12-switch.wav" data-start="11.033" data-duration="0.494" data-volume="0.717" data-track-index="41"></audio>
+  <audio id="sfx-13" class="clip" src="assets/sfx/13-wood.wav" data-start="11.928" data-duration="0.648" data-volume="0.746" data-track-index="41"></audio>
+  <audio id="sfx-14" class="clip" src="assets/sfx/14-switch.wav" data-start="12.783" data-duration="0.522" data-volume="0.73" data-track-index="41"></audio>
+  <audio id="sfx-15" class="clip" src="assets/sfx/15-wood.wav" data-start="13.708" data-duration="0.485" data-volume="0.838" data-track-index="41"></audio>
+  <audio id="sfx-16" class="clip" src="assets/sfx/16-wood.wav" data-start="14.693" data-duration="0.619" data-volume="0.666" data-track-index="41"></audio>
+  <audio id="sfx-17" class="clip" src="assets/sfx/17-wood.wav" data-start="15.688" data-duration="0.636" data-volume="0.885" data-track-index="41"></audio>
+  <audio id="sfx-18" class="clip" src="assets/sfx/18-impact.wav" data-start="17.063" data-duration="2.75" data-volume="0.562" data-fade-out="0.12" data-track-index="41"></audio>
+  <audio id="sfx-19" class="clip" src="assets/sfx/19-note.wav" data-start="17.633" data-duration="1.45" data-volume="0.225" data-track-index="42"></audio>
+  <audio id="sfx-20" class="clip" src="assets/sfx/20-note.wav" data-start="18.233" data-duration="1.45" data-volume="0.18" data-track-index="43"></audio>
+  <!-- /ui-motion:sound -->
+  <div data-hf-id="hf-ps8e" id="view"><canvas data-hf-id="hf-7ba3" id="gl"></canvas><canvas data-hf-id="hf-vw34" id="grain" width="960" height="540"></canvas></div>
+  <div data-hf-id="hf-o3vn" id="phone" data-layout-allow-overlap><i data-hf-id="hf-wt6k"></i></div>
+  <div data-hf-id="hf-dlrk" class="ui" id="search"><s data-hf-id="hf-dljm"></s><span data-hf-id="hf-j51m" class="ph">Where to?</span><span data-hf-id="hf-jk7q" id="typed"></span></div>
+  <div data-hf-id="hf-1ztm" class="ui" id="short"><span data-hf-id="hf-l6r7">Shortest</span><b data-hf-id="hf-fvv7" id="mshort"></b></div>
+  <div data-hf-id="hf-nk2f" class="ui" id="cool"><span data-hf-id="hf-tjal">Cool route</span><b data-hf-id="hf-kqeg" id="mcool"></b></div>
+  <div data-hf-id="hf-3j9g" class="w" id="hook"><span data-hf-id="hf-j6o8" class="line">Umbra finds</span><span data-hf-id="hf-0w2s" class="line">the shady side.</span></div>
+  <div data-hf-id="hf-imyk" class="w" id="ask"><span data-hf-id="hf-mef9" class="line">Say where</span><span data-hf-id="hf-fsz8" class="line">you’re going.</span></div>
+  <div data-hf-id="hf-gjdn" class="w" id="draw"><span data-hf-id="hf-lytv" class="line">Umbra draws</span><span data-hf-id="hf-dyia" class="line">the cool way.</span></div>
+  <div data-hf-id="hf-8kmd" class="w" id="plus"></div>
+  <div data-hf-id="hf-1hmu" class="w" id="than">than the shortest</div>
+  <div data-hf-id="hf-guww" class="w" id="clock">09:00</div>
+  <div data-hf-id="hf-n5s9" class="w" id="minute">Shade, minute by minute.</div>
+  <div data-hf-id="hf-gr3u" class="w" id="from">Buildings, trees, the sun.</div>
+  <div data-hf-id="hf-xv3g" class="w" id="opens">Opens in</div>
+  <div data-hf-id="hf-hyty" class="w city" id="c1">Seville</div>
+  <div data-hf-id="hf-cwjw" class="w city" id="c2">Athens</div>
+  <div data-hf-id="hf-a2vr" class="w city" id="c3">Montpellier</div>
+  <div data-hf-id="hf-4fnm" class="w" id="take">Take the cool side.</div>
+  <div data-hf-id="hf-4tat" class="w" id="free">Free on iPhone and Android</div>
+  <div data-hf-id="hf-nh3y" class="w" id="where">Seville · Athens · Montpellier</div>
+</div>
+<script>
+const LEN = 20, $ = (s) => document.querySelector(s);
+const C = Town, { lerp, clamp, smooth, inOut, out, back } = C;
+C.build($("#gl"));
+/* routes, once */
+const shortest = C.dijkstra((a, b, L) => L); shortest.id = "s";
+const HOUR = 15.5, cool = C.coolRoute(HOUR); cool.id = "c";
+/* the route is redrawn four times in the sweep, not at every minute: the eye must see each one */
+const STEPS = [[0, cool], ...[[9.9, 9], [11.0, 13], [11.9, 16], [12.75, 18]].map(([t, h]) => { const p = C.coolRoute(h); p.id = "h" + h; return [t, p]; })];
+const routeAt = (t) => { let i = 0; while (i < STEPS.length - 1 && t >= STEPS[i + 1][0]) i++; return { path: STEPS[i][1], k: i ? lerp(0.25, 1, out((t - STEPS[i][0]) / 0.35)) : 1 }; };
+const mins = (p) => Math.round((C.length(p) * C.M_PER_U) / 80);
+const M1 = mins(shortest), M2 = mins(cool);
+window.__route = { M1, M2, sunShort: C.sunShare(shortest, HOUR), sunCool: C.sunShare(cool, HOUR) };
+$("#mshort").textContent = `${M1} min`; $("#mcool").textContent = `${M2} min`; $("#plus").textContent = `+${M2 - M1} min`;
+const casingS = C.ribbon("#fff4dd", 2.0, 0.3, 4), lineS = C.ribbon("#ff4d1f", 1.2, 0.32, 5);
+const casingC = C.ribbon("#141d47", 2.3, 0.34, 6), lineC = C.ribbon("#fff4dd", 1.35, 0.36, 7);
+C.flats.push(casingS, lineS, casingC, lineC);
+
+/* grain: one seeded tile, moved ten times a second */
+const gg = $("#grain").getContext("2d"), img = gg.createImageData(960, 540);
+for (let i = 0; i < 960 * 540; i++) { const v = Math.sin(i * 12.9898) * 43758.5453, n = 128 + ((v - Math.floor(v)) - 0.5) * 150; img.data.set([n, n, n, 255], i * 4); }
+const tile = document.createElement("canvas"); tile.width = 960; tile.height = 540; tile.getContext("2d").putImageData(img, 0, 0);
+
+/* ---------- camera: [t, x, z, span, pitch, yaw] */
+const DIR = -37.6;
+const CAMS = {
+  hook: [[0, -26.6, 24.6, 27, 52, -16], [3.2, -27.6, 21.5, 21, 46, -26]],
+  phone: [[3.2, -27.6, 21.5, 21, 46, -26], [4.5, -10, 7, 148, 64, DIR], [5.6, -3, -5, 146, 66, DIR], [6.7, -15, 13, 138, 66, DIR], [7.6, -14, 8, 140, 66, DIR], [8.6, -5, 4, 214, 68, DIR], [9.6, -5, 4, 206, 68, DIR]],
+  sweep: [[9.6, -7, 3, 198, 68, DIR], [10.5, -9, 2, 104, 50, -30], [13.6, -4, -2, 82, 43, -8]],
+};
+function cam(list, t) {
+  let i = 0; while (i < list.length - 2 && t > list[i + 1][0]) i++;
+  const a = list[i], b = list[i + 1], u = clamp((t - a[0]) / (b[0] - a[0]));
+  const k = a[0] === 0 || b[0] === 13.6 ? lerp(u, smooth(u), 0.4) : inOut(u);
+  return { x: lerp(a[1], b[1], k), z: lerp(a[2], b[2], k), span: Math.exp(lerp(Math.log(a[3]), Math.log(b[3]), k)), pitch: lerp(a[4], b[4], k), yaw: lerp(a[5], b[5], k) };
+}
+
+function draw(t) {
+  const set = t < 13.6 ? "town" : t < 16.6 ? "city" : "name";
+  C.town.visible = C.ground.visible = set === "town";
+  C.walker.visible = set !== "city"; C.pin.visible = set === "town" && t > 4.9;
+  C.cities.forEach((g) => (g.visible = false)); C.NAME.visible = set === "name";
+  [casingS, lineS, casingC, lineC].forEach((m) => (m.visible = false));
+
+  /* the screen of the phone: the picture closes to it, then opens again */
+  const p = inOut((t - 3.2) / 0.8) * (1 - inOut((t - 9.55) / 0.65));
+  const v = $("#view").style;
+  v.setProperty("--l", `${1238 * p}px`); v.setProperty("--r", `${178 * p}px`); v.setProperty("--t", `${48 * p}px`); v.setProperty("--b", `${48 * p}px`); v.setProperty("--rad", `${68 * p}px`);
+  const ph = $("#phone").style, grow = 1 - p;
+  ph.visibility = p > 0.02 ? "visible" : "hidden";
+  ph.left = `${1220 * p - 30 * grow}px`; ph.top = `${30 * p - 30 * grow}px`; ph.width = `${540 + 1440 * grow}px`; ph.height = `${1020 + 120 * grow}px`;
+  const sx = lerp(960, 1490, p);
+
+  if (set === "town") {
+    const c = t < 3.2 ? cam(CAMS.hook, t) : t < 9.6 ? cam(CAMS.phone, t) : cam(CAMS.sweep, t);
+    const hour = t < 9.6 ? HOUR : t < 10.2 ? lerp(HOUR, 9, inOut((t - 9.6) / 0.55)) : t < 11.0 ? lerp(9, 13, clamp((t - 10.3) / 0.7)) : t < 11.9 ? lerp(13, 16, (t - 11.0) / 0.9) : lerp(16, 18, clamp((t - 11.9) / 0.85));
+    C.look(c, sx, 540);
+    C.light(C.sunAt(hour), c.x, c.z, clamp(c.span * 0.62, 26, 72), 1.7, smooth((hour - 16) / 2));
+
+    /* walker: from the sun into the shade, then on */
+    const cross = inOut((t - 0.45) / 1.35);
+    let wx = lerp(-23.9, -29.9, cross), wz = 28.2 - t * 1.9, dir = Math.atan2(-6 * (cross > 0.02 && cross < 0.98 ? 1 : 0), -1.9 * 1.4), sc = 1.75;
+    if (t >= 3.2) { const k = inOut((t - 3.2) / 1.2); [wx, wz, dir] = [lerp(wx, C.START[0] + 2.8, k), lerp(wz, C.START[1], k), Math.PI * 0.75]; sc = lerp(1.75, 3.2, k); }
+    if (t >= 9.6) { [wx, wz, dir] = C.along(routeAt(t).path, 0.3 + 0.28 * clamp((t - 9.9) / 3.7)); sc = lerp(3.2, 4.4, inOut((t - 9.6) / 1)); }
+    C.placeWalker(wx, wz, dir, t * 3.6, sc);
+
+    /* the pin lands */
+    const fall = clamp((t - 4.9) / 0.45);
+    C.pin.position.y = (1 - fall * fall) * 30; const sq = t > 5.35 ? Math.sin(Math.min(1, (t - 5.35) / 0.35) * Math.PI) * 0.22 : 0;
+    const ps = t < 9.6 ? 2.1 : lerp(2.1, 1.3, inOut(t - 9.6)); C.pin.scale.set(ps * (1 + sq * 0.6), ps * (1 - sq), ps * (1 + sq * 0.6));
+
+    const wide = c.span / 165;
+    if (t >= 6.3 && t < 9.9) {
+      const k1 = inOut((t - 6.35) / 0.85), fade = 1 - smooth((t - 9.55) / 0.3);
+      casingS.set(shortest, k1 * (fade > 0 ? 1 : 0), 2.9 * wide, 2.6 * wide); lineS.set(shortest, k1 * (fade > 0 ? 1 : 0), 1.8 * wide, 2.6 * wide);
+      const k2 = inOut((t - 7.1) / 1.05);
+      casingC.set(cool, k2, 3.1 * wide); lineC.set(cool, k2, 1.75 * wide);
+    }
+    if (t >= 9.9) {
+      const { path, k } = routeAt(t);
+      casingC.set(path, k, 3.1 * wide); lineC.set(path, k, 1.75 * wide);
+    }
+    /* buildings sink before the cities */
+    const sink = smooth((t - 13.3) / 0.3);
+    C.town.children.forEach((m, i) => { const d = clamp(sink * 1.6 - ((i * 0.37) % 1) * 0.6); m.scale.y = Math.max(0.001, 1 - d); });
+    C.pin.scale.y *= 1 - sink;
+    $("#clock").textContent = `${String(Math.floor(hour + 1e-6)).padStart(2, "0")}:${String(Math.floor((hour % 1) * 60 / 5) * 5).padStart(2, "0")}`;
+  } else if (set === "city") {
+    const i = Math.min(2, Math.floor((t - 13.6) / 1.0)), a = 13.6 + i, g = C.cities[i], x = 300 * (i + 1);
+    g.visible = true; C.wave(g, (t - a + 0.06) / 0.5, i < 2 ? (t - a - 0.82) / 0.18 : (t - 16.38) / 0.22);
+    const u = (t - a) / 1.0, c = { x: x + lerp(-1.2, 1.2, u), z: -4, span: lerp(50, 45, out(u)), pitch: [26, 30, 27][i], yaw: [-16, 14, -10][i] + u * 5 };
+    C.look(c, 960, [700, 620, 660][i]);
+    C.light(new THREE.Vector3([-0.72, 0.7, -0.66][i] + u * 0.14, 0.56, [0.4, 0.46, 0.5][i]).normalize(), x, -4, 44, 1.6, 0);
+  } else {
+    const u = clamp((t - 16.6) / 3.4), k = out((t - 16.6) / 1.6);
+    const c = { x: -300, z: lerp(3, 7.4, k), span: lerp(68, 57, k) - u * 1.5, pitch: lerp(48, 66, k), yaw: lerp(-16, 0, k) };
+    C.look(c, 960, 540);
+    /* the sun goes down behind the name: its shade comes to the reader */
+    const el = lerp(56, 19, inOut((t - 16.75) / 1.5)) - 1.6 * clamp((t - 18.25) / 1.75), e = (el * Math.PI) / 180;
+    const s = new THREE.Vector3(-0.28 * Math.cos(e), Math.sin(e), -0.96 * Math.cos(e));
+    C.light(s, -300, 6, 50, 1.5, 0.25);
+    C.letters.forEach((m, i) => (m.scale.y = Math.max(0.001, back(clamp((t - 16.55 - i * 0.07) / 0.45)))));
+    C.NAME.userData.back.forEach((m, i) => (m.scale.y = Math.max(0.001, back(clamp((t - 16.6 - (i % 5) * 0.07) / 0.6)))));
+    /* the walker comes in from the sun and stops in the shade of the name */
+    const w = out((t - 17.2) / 2.4);
+    C.placeWalker(-300 + lerp(29, 21.8, w), lerp(16, 10.9, w), Math.atan2(-12.5, -6.5) * (1 - w) + 0.0 * w, w * 14, 3.4);
+  }
+  C.render();
+  gg.clearRect(0, 0, 960, 540); const q = Math.floor(t * 10), ox = (q * 137) % 960, oy = (q * 71) % 540;
+  for (const [dx, dy] of [[0, 0], [-960, 0], [0, -540], [-960, -540]]) gg.drawImage(tile, ox + dx, oy + dy);
+}
+
+/* ---------- words and sound */
+const tl = gsap.timeline({ paused: true });
+const clock = { t: 0 };
+tl.fromTo(clock, { t: 0 }, { t: LEN, duration: LEN, ease: "none", onUpdate: () => draw(clock.t) }, 0);
+const show = (sel, a, b, from = { y: 46 }, d = 0.4) => {
+  tl.set(sel, { visibility: "visible" }, a);
+  if (a > 0) tl.fromTo(sel, { opacity: 0, ...from }, { opacity: 1, x: 0, y: 0, scale: 1, duration: d, ease: "expo.out", immediateRender: false }, a);
+  if (b < LEN) { tl.to(sel, { opacity: 0, y: -30, duration: 0.18, ease: "power3.in" }, b - 0.18); tl.set(sel, { visibility: "hidden" }, b); }
+};
+show("#hook", 0, 3.3);
+show("#ask", 3.85, 6.3, { x: -60 });
+show("#draw", 6.34, 9.6, { x: -60 });
+show("#plus", 8.15, 9.62, { y: 90, scale: 0.9 });
+show("#than", 8.25, 9.64);
+show("#search", 4.05, 9.6, { y: -40 });
+show("#short", 6.8, 9.58, { y: 40 });
+show("#cool", 8.1, 9.6, { y: 60 });
+show("#clock", 10.2, 13.45, { scale: 0.8 });
+show("#minute", 10.45, 13.45);
+show("#from", 11.6, 13.45);
+show("#opens", 13.62, 16.6);
+show("#c1", 13.66, 14.58); show("#c2", 14.64, 15.58); show("#c3", 15.64, 16.55);
+show("#take", 17.55, 20, { y: 60 }, 0.5);
+show("#free", 17.84, 20);
+show("#where", 17.9, 20);
+/* the destination, typed */
+const NAME_TO = "Plaza del Salvador", ty = { n: 0 };
+tl.fromTo(ty, { n: 0 }, { n: NAME_TO.length, duration: 0.75, ease: "none", onUpdate: () => { const s = NAME_TO.slice(0, Math.round(ty.n)); $("#typed").textContent = s; $("#search .ph").style.display = s ? "none" : "inline"; } }, 4.3);
+
+kCue(tl, "whoosh", 1.1, { dur: 1.0, x: [0.7, 0.3], gain: 0.7 });
+kCue(tl, "whoosh", 3.6, { dur: 0.8, x: 0.75 });
+[4.35, 4.6, 4.85].forEach((t) => kCue(tl, "switch", t, { x: 0.55, gain: 0.8 }));
+kCue(tl, "wood", 5.35, { x: 0.78 });
+kCue(tl, "note", 6.4, { step: 0, x: 0.75, gain: 0.8 });
+kCue(tl, "note", 7.15, { step: 2, x: 0.75 });
+kCue(tl, "pop", 8.1, { x: 0.78 });
+kCue(tl, "impact", 8.25, { x: 0.2, gain: 0.55 });
+kCue(tl, "whoosh", 9.9, { dur: 0.7 });
+[11.0, 11.9, 12.75].forEach((t, i) => kCue(tl, i === 1 ? "wood" : "switch", t, { x: 0.3 }));
+kCue(tl, "wood", 13.68, { x: 0.45 });
+kCue(tl, "wood", 14.66, { x: 0.55 });
+kCue(tl, "wood", 15.66, { x: 0.5 });
+kCue(tl, "impact", 17.05);
+kCue(tl, "note", 17.6, { step: 2 });
+kCue(tl, "note", 18.2, { step: 4, gain: 0.8 });
+
+draw(0);
+window.__timelines = { film: tl };
+</script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Words and what passes behind and over them</title>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<style>
+body { margin: 0 }
+#root { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #f4efe6; color: #14110f; font: 900 90px/1 Arial, sans-serif }
+#root > * { position: absolute }
+</style></head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-width="1280" data-height="720" data-duration="3">
+  <canvas id="under" width="1280" height="720" style="left:0;top:0"></canvas>
+  <p id="a" style="left:60px;top:40px;margin:0">CROSSED line</p>
+  <p id="b" style="left:60px;top:200px;margin:0">ORANGE behind</p>
+  <p id="c" style="left:60px;top:360px;margin:0">OVER it</p>
+  <p id="d" style="left:60px;top:520px;margin:0">LATE one</p>
+  <canvas id="over" width="1280" height="720" style="left:0;top:0"></canvas>
+</div>
+<script>
+const tl = gsap.timeline({ paused: true }), s = { x: 0 }, under = document.querySelector("#under").getContext("2d"), over = document.querySelector("#over").getContext("2d");
+const draw = () => {
+  under.clearRect(0, 0, 1280, 720); over.clearRect(0, 0, 1280, 720);
+  const x = -700 + 2200 * s.x; // crosses the frame from 0.5 to 2.5 s
+  under.fillStyle = "#14110f"; under.fillRect(x, 30, 500, 110);   // of the word's own colour, behind it
+  under.fillStyle = "#ff5b2e"; under.fillRect(x, 190, 500, 110);  // behind it, and it still reads
+  over.fillStyle = "#f4efe6"; over.fillRect(x, 350, 500, 110);    // over it
+};
+tl.to(s, { x: 1, duration: 2, ease: "none", onUpdate: draw }, 0.5).fromTo("#d", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.8, ease: "none" }, 0.6).set({}, {}, 3);
+draw();
+window.__timelines = { main: tl };
+</script>
+</body></html>

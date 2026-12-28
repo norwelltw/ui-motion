@@ -1,0 +1,48 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "ui-motion",
+  "version": "3.0.0",
+  "description": "Your coding agent directs, animates and scores the film: product launches, company results, moving type, explainers, logos, interface loops. Every render is measured, then judged, before you see it.",
+  "author": {
+    "name": "Norwell",
+    "url": "https://x.com/norwell_tw"
+  },
+  "homepage": "https://github.com/norwelltw/ui-motion",
+  "repository": "https://github.com/norwelltw/ui-motion",
+  "license": "MIT",
+  "keywords": [
+    "motion-graphics",
+    "motion-design",
+    "product-film",
+    "kinetic-type",
+    "3d",
+    "data-film",
+    "explainer",
+    "logo-sting",
+    "sound-design",
+    "hyperframes",
+    "gsap",
+    "threejs"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "UI Motion",
+        "shortDescription": "Launch films, numbers, type, explainers and logos, from a brief.",
+        "longDescription": "Your coding agent directs, animates and scores the film: product launches, company results, moving type, explainers, logos, interface loops. Every render is measured, then judged, before you see it.",
+        "developerName": "Norwell",
+        "category": "Productivity",
+        "capabilities": [
+          "Read",
+          "Write"
+        ],
+        "websiteURL": "https://github.com/norwelltw/ui-motion",
+        "defaultPrompt": [
+          "Use ui-motion to make a launch film for this app.",
+          "Use ui-motion to turn these results into a 20-second film.",
+          "Use ui-motion to animate this logo."
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,3 @@
+notch.wav: cut from ratchet.wav by Nomadyag, https://freesound.org/people/Nomadyag/sounds/193058 (CC0)
+tail.wav: cut and looped from "Telephone Ring (old German W48)" by meisterleise, https://freesound.org/people/meisterleise/sounds/332073 (CC0)
+bell.wav: ring.ogg (meisterleise, CC0, https://freesound.org/people/meisterleise/sounds/332073), 0.88 s, its level struck at 14 Hz on the frames of the film (first strike at 0, then round(n*60/14)/60 s).

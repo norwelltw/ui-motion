@@ -1,0 +1,20 @@
+<!doctype html>
+<!-- A filmed clip on a table seen from above: S.clip() gives the picture of the moment, S.pool() keeps the light on one place of the room. -->
+<html><head><meta charset="utf-8">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script><link rel="stylesheet" href="assets/kit/looks/swiss.css">
+<script src="assets/kit/motion.js"></script><script src="assets/kit/vendor/three.min.js"></script><script src="assets/kit/stage.js"></script>
+<style>body{margin:0}#film{position:relative;width:1920px;height:1080px}canvas{width:1920px;height:1080px}</style></head><body>
+<div id="film" data-composition-id="film" data-width="1920" data-height="1080" data-duration="4" data-fps="30"><canvas class="stage"></canvas></div><script>
+const S = Stage.film({ ground: "#c8c2b4", light: "studio", passes: 16 });
+const still = (color) => { const c = Object.assign(document.createElement("canvas"), { width: 320, height: 180 }), g = c.getContext("2d"); g.fillStyle = color; g.fillRect(0, 0, 320, 180); return c.toDataURL(); };
+S.start(async (S) => {
+  const red = still("#d02020"), blue = still("#2040d0"), { cam, tl, light } = S;
+  Object.assign(cam, { y: 0, pitch: 90, high: 9 });
+  S.card(8, 4.5, { rx: -90, depth: 0.2, round: 0.1, face: await S.clip(Array.from({ length: 60 }, (_, k) => (k < 30 ? red : blue)), { at: 0.5 }) });
+  S.box(0.8, 0.8, 0.8, { x: -7, z: -3.4, color: "#ffffff" }); S.box(0.8, 0.8, 0.8, { x: 0, z: 3.4, color: "#ffffff" });
+  S.box(0.8, 0.8, 0.8, { x: 7, z: -3.4, color: "#ffffff" }); S.pool({ x: 7, y: 6, z: -3.4, r: 3 }); // a lamp too high to reach what stands under it
+  const lamp = S.pool({ x: 0, z: 0, r: 7 });
+  tl.to(light, { dark: 0.1, duration: 0.2 }, 2.5).to(lamp, { on: 0, duration: 0.2 }, 3.4);
+  window.__timelines = { film: tl };
+});
+</script></body></html>

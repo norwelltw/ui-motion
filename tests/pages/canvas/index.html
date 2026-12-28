@@ -1,0 +1,26 @@
+<!doctype html>
+<!-- Words written on a canvas, right and wrong: what the checks of scripts/ must read there. -->
+<html><head><meta charset="utf-8"><script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+<style>body{margin:0}#film{position:relative;width:1920px;height:1080px;overflow:hidden}canvas{position:absolute;left:0;top:0;width:1920px;height:1080px}</style></head><body>
+<div id="film" data-composition-id="film" data-width="1920" data-height="1080" data-duration="2" data-fps="30"><canvas id="world" width="3840" height="2160"></canvas></div><script>
+const c = document.querySelector("canvas"), g = c.getContext("2d"), side = Object.assign(document.createElement("canvas"), { width: 800, height: 300 }), s = side.getContext("2d");
+function draw() {
+  g.setTransform(2, 0, 0, 2, 0, 0);
+  g.fillStyle = "#f3eee2"; g.fillRect(0, 0, 1920, 1080);
+  g.font = "bold 120px Arial"; g.fillStyle = "#111";
+  g.fillText("WHOLE", 100, 200);
+  let x = 700; for (const l of "SPLIT") { g.fillText(l, x, 200); x += g.measureText(l).width; }
+  g.fillText("EDGE", 1750, 200);                                              // cut by the frame
+  g.fillText("COVERED", 100, 420); g.fillStyle = "#c33"; g.beginPath(); g.arc(220, 380, 90, 0, 7); g.fill();
+  g.fillStyle = "#111"; g.fillText("GONE", 1000, 420); g.fillStyle = "#f3eee2"; g.fillRect(980, 300, 500, 160);
+  g.fillStyle = "#111"; g.fillText("OVER", 100, 640); g.fillText("LAP", 330, 660);
+  g.save(); g.beginPath(); g.rect(0, 0, 10, 10); g.clip(); g.fillText("MASKED", 1000, 640); g.restore();
+  s.clearRect(0, 0, 800, 300); s.font = "bold 120px Arial"; s.fillText("COPIED", 20, 200); g.drawImage(side, 100, 700, 800, 300);
+  g.save(); g.translate(1300, 900); g.scale(1.6, 1); g.fillText("WIDE", 0, 0); g.restore();
+  g.fillText("€999M", 900, 900);
+  g.fillText("SIGN", 500, 1000); g.fillText("SIGN", -150, 1000);              // leaves by the edge, whole beside
+  g.fillText("BOTH", -200, 530); g.fillText("BOTH", 1700, 530);               // cut on each side
+}
+const tl = gsap.timeline({ paused: true }); tl.to({}, { duration: 2, onUpdate: draw }, 0); draw();
+window.__timelines = { film: tl };
+</script></body></html>

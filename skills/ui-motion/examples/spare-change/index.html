@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>Clinko: one coffee a day</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <link rel="stylesheet" href="assets/kit/looks/swiss.css" />
+    <script src="assets/kit/motion.js"></script>
+    <script src="assets/kit/vendor/three.min.js"></script>
+    <script src="assets/kit/vendor/cannon.min.js"></script>
+    <script src="assets/kit/stage.js"></script>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: #bfe6d3; }
+      #film { position: relative; width: 1920px; height: 1080px; overflow: hidden; }
+      canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+    </style>
+  </head>
+  <body>
+    <div id="film" data-composition-id="film" data-start="0" data-duration="15.8" data-width="1920" data-height="1080" data-fps="30">
+      <!-- ui-motion:sound (written by scripts/sound.mjs from the kCue marks: change the cues, then run it again) -->
+      <!-- /ui-motion:sound -->
+      <canvas class="stage"></canvas>
+    </div>
+    <script>
+      const MINT = "#bfe6d3", FOREST = "#0d5c43", GOLD = "#f5b52e", CORAL = "#ff5f3c", INK = "#10261e", CREAM = "#fff6e4", FONT = "900 Archivo";
+      /* The story in seconds: move one and what hangs from it follows. */
+      const CUP = 0.4, ROUND = 1.4, COIN = 2.9, RAIN = 5.4, YEAR = 7.6, RING = 10.2, HIT = 12.25;
+      /* The three places of the set, from the back to the front: the camera travels from one to the next. */
+      const PILE = 22, NAME = 44;
+
+      const S = Stage.film({ ground: MINT, light: "sun" });
+      S.start(() => {
+        const { cam, tl } = S;
+        const jump = (it, t, up, d = 0.15) => tl.to(it, { y: `+=${up}`, duration: d, ease: "power2.out" }, t).to(it, { y: `-=${up}`, duration: d, ease: "power2.in" }, t + d);
+        const rise = (it, t, from, d = 0.6) => tl.fromTo(it, { y: it.y - from }, { y: it.y, duration: d, ease: "back.out(1.6)" }, t);
+        const money = (r, h) => [[0, -h], [r - 0.06, -h], [r, -h / 2], [r, h / 2], [r - 0.06, h], [r - 0.17, h], [r - 0.19, h / 2], [0, h / 2]]; // the profile of a coin: a rim, a hollow face
+
+        /* 1. The cup lands beside its price, and the digits feel it */
+        const price = S.word("$3.60", { size: 2.9, depth: 1, bevel: 0.09, color: CREAM, font: FONT, x: 1.7 });
+        const cup = S.turned([[0, 0], [0.92, 0], [1, 0.06], [1.24, 2.7], [1.2, 2.72], [0, 2.72]], { x: -5, z: 0.8, color: CORAL });
+        S.turned([[0, 0], [1.34, 0], [1.36, 0.08], [1.34, 0.2], [1.22, 0.24], [1.14, 0.5], [1.06, 0.54], [0.98, 0.46], [0, 0.46]], { y: 1.55, color: CREAM, in: cup });
+        tl.fromTo(cup, { y: 9, rz: -16 }, { y: cup.y, rz: 0, duration: CUP, ease: "power2.in" }, 0)
+          .fromTo(cup, { squash: 0.22 }, { squash: 0, duration: 0.55, ease: "elastic.out(1, 0.35)", immediateRender: false }, CUP);
+        price.letters.forEach((l, i) => jump(l, CUP + i * 0.04, 0.6 - i * 0.08));
+        S.cue("impact", CUP);
+
+        /* 2. It rounds up, and the 40 cents jump out of the last zero */
+        const [, three, , six] = price.letters;
+        S.morph(three, { text: "4" }, ROUND, 0.36); S.morph(six, { text: "0" }, ROUND + 0.08, 0.36);
+        [three, six].forEach((l) => jump(l, ROUND, 0.35, 0.18));
+        const says = S.word("Clinko rounds it up.", { size: 0.88, depth: 0.07, bevel: 0.02, color: FOREST, font: FONT, x: 1, y: 0.035, z: 3.3, rx: -90 });
+        says.letters.forEach((l, i) => tl.fromTo(l, { z: 7, shown: 0 }, { z: 0, shown: 1, duration: 0.24, ease: "power2.in" }, ROUND + 0.1 + i * 0.014));
+        S.cue("impact", ROUND + 0.36, { gain: 0.6 });
+
+        const coin = S.turned(money(1.04, 0.1), { color: GOLD, matter: "metal", s: 0 });
+        S.word("40¢", { size: 0.52, depth: 0.09, bevel: 0.025, color: FOREST, font: FONT, in: coin, y: 0.06, z: 0.26, rx: -90 });
+        tl.fromTo(coin, { s: 0 }, { s: 1, duration: 0.12, ease: "none" }, COIN)
+          .fromTo(coin, { y: 2 }, { y: 7.4, duration: 0.55, ease: "power2.out" }, COIN).to(coin, { y: 0.1, duration: 0.52, ease: "power2.in" }, COIN + 0.55)
+          .fromTo(coin, { x: 4.1, z: 0.4, rx: 0 }, { x: 3.6, z: 7, rx: 1080, duration: 1.07, ease: "none" }, COIN);
+        jump(coin, COIN + 1.07, 0.5, 0.12);
+        S.cue("coin", COIN); S.cue("coin", COIN + 1.07);
+
+        /* 3. Every day: the coins rain, and the year comes up through them */
+        const daily = S.print({ text: "EVERY DAY", font: FONT, size: 1.95, color: INK }, { z: PILE });
+        tl.to(coin, { x: -0.6, z: PILE + 1.4, rx: 1440, duration: 0.8, ease: "power1.inOut" }, RAIN - 0.6);
+        jump(coin, RAIN - 0.6, 3.3, 0.4);
+        const N = 110, cents = S.many(N, S.turned(money(0.64, 0.07), { color: GOLD, matter: "metal" }), (i) => ({
+          x: ((i * 37) % 27 - 13) * 0.5, y: 9 + (i % 7) * 1.1, z: PILE - 1.2 + ((i * 17) % 11 - 5) * 0.5, rx: ((i * 71) % 90) - 45, rz: ((i * 43) % 90) - 45 }));
+        const year = S.word("$146", { size: 3.2, depth: 1.3, bevel: 0.1, color: CORAL, font: FONT, z: PILE - 0.4 });
+        const unit = S.word("a year", { size: 1.25, depth: 0.6, bevel: 0.06, color: CREAM, font: FONT, z: PILE + 3.6 });
+        year.letters.forEach((l, i) => rise(l, YEAR + i * 0.09, 4.6, 0.7));
+        rise(unit, YEAR + 0.6, 2.2, 0.5);
+        S.flood(FOREST, YEAR, { z: PILE, d: 0.7, ease: "power1.out" });
+        S.cue("whoosh", YEAR + 0.1); S.cue("impact", YEAR + 0.45);
+        S.fall(cents, RAIN, { d: RING - RAIN + 0.1, gap: 0.0165, v: [0, -9, 0], spin: (i) => [i % 3, 0, (i % 5) - 2], walls: [-8.6, 8.6, PILE - 4.5, PILE + 3.1],
+          against: [coin, ...year.letters, ...unit.letters], cue: "coin", until: RING, back: 0.75 });
+
+        /* 4. The coins fly into a ring, the ring closes on one coin, and the coin ends the name */
+        const ring = { turn: 0, r: 3.3 }, seat = (i) => { const a = (i / N) * Math.PI * 2 + ring.turn; return { x: Math.cos(a) * ring.r, y: 11 + Math.sin(a) * ring.r, z: PILE }; };
+        cents.forEach((c, i) => tl.set(c, { ...seat(i), rx: 90, ry: 38, rz: 0 }, RING - 0.05));
+        tl.fromTo(ring, { turn: 0 }, { turn: 5, duration: 1.5, ease: "power2.in" }, RING).fromTo(ring, { r: 3.3 }, { r: 0, duration: 0.34, ease: "power3.in" }, RING + 1.06);
+        S.frame((t) => cents.forEach((c, i) => Object.assign(c, t > RING && seat(i), { s: t > RING + 1.38 ? 0 : 1 })));
+        S.cue("riser", RING + 0.2);
+
+        const name = S.word("Clink", { size: 2.8, depth: 1, bevel: 0.09, color: CREAM, font: FONT, x: -1.3, z: NAME }), R = 1.12, end = name.width / 2 - 1.3 + R + 0.12;
+        const o = S.turned(money(1.04, 0.16), { color: "#ffcb3d", matter: "metal", rx: 90, s: 0 });
+        tl.fromTo(o, { s: 0 }, { s: 1.6, duration: 0.3, ease: "back.out(2)" }, HIT - 0.68).to(o, { s: R / 1.04, duration: 0.4, ease: "power2.inOut" }, HIT - 0.38)
+          .fromTo(o, { x: 0, z: PILE }, { x: end, z: NAME, duration: 0.62, ease: "power1.in" }, HIT - 0.62).fromTo(o, { y: 11 }, { y: R, duration: 0.56, ease: "power2.in" }, HIT - 0.56)
+          .to(o, { ry: 720, duration: 1.5, ease: "power3.out" }, HIT - 0.54);
+        jump(o, HIT, 0.9, 0.17);
+        name.letters.forEach((l, i) => rise(l, HIT + i * 0.06, 4));
+        const line = S.print({ text: "Round up. Save up.", font: FONT, size: 0.86, color: CREAM }, { x: 0.3, z: NAME + 3 });
+        S.flood(CORAL, HIT, { d: 0 }); // the second change of ground is a cut, on the beat
+        S.cue("pop", HIT - 0.66); S.cue("impact", HIT);
+        // one last small consequence: it flips, and the letters feel it, from the nearest to the farthest
+        tl.to(o, { ry: 1080, duration: 0.56, ease: "power1.inOut" }, HIT + 1.7); jump(o, HIT + 1.7, 1.5, 0.28);
+        [...name.letters].reverse().forEach((l, i) => jump(l, HIT + 2.26 + i * 0.05, 0.3 - i * 0.04, 0.1));
+        S.cue("note", HIT + 2.26, { step: 2 });
+
+        /* What the camera has left behind leaves the set: the next place is seen through it. */
+        tl.set([price, cup, says], { shown: 0 }, RAIN + 0.25).set([year, unit, daily, coin], { shown: 0 }, RING + 0.9).set(line, { shown: 0 }, 0).set(line, { shown: 1 }, HIT);
+
+        /* The camera: always moving, close and wide in turn */
+        Object.assign(cam, { x: 0.5, y: 1.9, yaw: -10, pitch: 11, high: 9 });
+        tl.to(cam, { yaw: -5, high: 8.7, duration: ROUND, ease: "sine.inOut" }, 0)
+          .to(cam, { x: 1, y: 1.3, z: 1, yaw: 3, pitch: 31, high: 8.8, duration: 0.7, ease: "power2.inOut" }, ROUND - 0.1)
+          .to(cam, { yaw: 7, high: 8.5, duration: COIN - ROUND - 0.2, ease: "sine.inOut" }, ROUND + 0.6)
+          .to(cam, { x: 3.6, y: 0.2, z: 7, pitch: 60, high: 3.6, yaw: -10, duration: 0.65, ease: "power2.inOut" }, COIN + 0.5)
+          .to(cam, { yaw: -2, duration: RAIN - COIN - 1.75, ease: "none" }, COIN + 1.15)
+          .to(cam, { x: 0, y: 0.6, z: PILE, pitch: 50, yaw: -8, high: 9.8, duration: 0.85, ease: "power1.inOut" }, RAIN - 0.6)
+          .to(cam, { y: 1.5, pitch: 22, yaw: 5, high: 9, duration: YEAR - RAIN - 0.2, ease: "power2.inOut" }, RAIN + 0.9)
+          .to(cam, { yaw: 11, high: 8.5, duration: RING - YEAR - 1, ease: "sine.out" }, YEAR + 0.8)
+          .to(cam, { y: 11, pitch: 4, yaw: 0, high: 9, duration: 0.9, ease: "power3.inOut" }, RING - 0.15)
+          .to(cam, { x: 0.4, y: 1.5, z: NAME, pitch: 14, high: 9.6, duration: 0.66, ease: "power2.in" }, HIT - 0.62)
+          .to(cam, { yaw: -13, duration: 0.9, ease: "power2.out" }, HIT + 0.08).to(cam, { yaw: -4, high: 9.2, duration: 2.6, ease: "sine.inOut" }, HIT + 0.98);
+        window.__timelines = { film: tl };
+      });
+    </script>
+  </body>
+</html>

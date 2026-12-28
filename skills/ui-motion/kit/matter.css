@@ -1,0 +1,12 @@
+/* matter.css - the stage of kit/matter.js. The perspective equals FOCAL in matter.js: change both or neither. */
+[data-composition-id] { position: relative; overflow: hidden; }
+.m-floor, .m-flood, .m-scene { position: absolute; inset: 0; }
+.m-floor + *, .m-scene { pointer-events: none; }
+[data-composition-id] > canvas { position: absolute; left: 0; top: 0; }
+.m-scene { perspective: 2400px; }
+.m-world { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; }
+.m-word { position: absolute; left: 0; top: 0; margin: 0; white-space: nowrap; line-height: 1.1; transform-style: preserve-3d; }
+.m-letter { display: inline-block; transform-style: preserve-3d; will-change: transform; }
+/* HTML glued on a volume: a zero-size anchor at the volume's centre, its child centred on it */
+.m-glue { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; }
+.m-glue > * { position: absolute; left: 0; top: 0; margin: 0; white-space: nowrap; transform: translate(-50%, -50%); }

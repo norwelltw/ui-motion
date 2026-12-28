@@ -1,0 +1,1 @@
+A 20-second film of the year for the Halden Opera, for its annual meeting and its social pages. 200 nights in a house of 1,600 seats. 291,200 seats sold: 91% full, against 84% in 2025. One seat in four went to somebody under 26. Every figure must be exact, and nobody should feel they are watching a report.

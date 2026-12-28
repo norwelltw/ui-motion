@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=1920, height=1080" />
+<script src="assets/gsap.min.js"></script>
+<script src="assets/three.min.js"></script>
+<script src="scene.js"></script>
+<style>
+@font-face { font-family: Bodoni; src: url(assets/fonts/BodoniModa.ttf); font-weight: 400 900; }
+@font-face { font-family: Bodoni; src: url(assets/fonts/BodoniModa-Italic.ttf); font-weight: 400 900; font-style: italic; }
+html, body { margin: 0; padding: 0; width: 1920px; height: 1080px; overflow: hidden; background: #000; }
+#film { position: relative; width: 1920px; height: 1080px; overflow: hidden; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.s { position: absolute; inset: 0; visibility: hidden; color: #fff3e2; font-family: Bodoni; font-variation-settings: "opsz" 48; line-height: 1; text-shadow: 0 4px 40px rgba(10, 0, 2, .75); }
+.s div { position: absolute; white-space: nowrap; }
+.big { font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: lining-nums tabular-nums; }
+.it { font-style: italic; font-weight: 500; }
+.s .sturdy { font-variation-settings: "opsz" 6; }
+.cyan { color: #22c4ff; }
+.gold { color: #ffd17a; }
+</style>
+</head>
+<body>
+<div id="film" data-composition-id="film" data-width="1920" data-height="1080" data-start="0" data-duration="21.4" data-fps="60" data-lang="en">
+  <canvas id="c" width="1920" height="1080"></canvas>
+  <canvas id="fx" width="1920" height="1080"></canvas>
+  <div class="s" data-in="0" data-out="2.45">
+    <div class="big" style="left:120px; top:200px; font-size:390px" data-k="n200">200</div>
+    <div class="it" style="left:134px; top:640px; font-size:200px" data-k="nights">nights.</div>
+  </div>
+  <div class="s" data-in="6.4" data-out="10.45">
+    <div id="pct" class="big gold sturdy" style="left:96px; top:236px; font-size:390px">84%</div>
+    <div id="full" class="it" style="left:120px; top:655px; font-size:160px">in 2025.</div>
+    <div data-k="was" id="was" class="it" style="left:128px; top:840px; font-size:128px; visibility:hidden">84% in 2025</div>
+  </div>
+  <div class="s" data-in="11.0" data-out="12.65">
+    <div class="big cyan sturdy" style="left:0; right:0; text-align:center; top:40px; font-size:405px" data-k="quarter">1 in 4</div>
+    <div class="it sturdy" style="left:0; right:0; text-align:center; top:470px; font-size:120px" data-k="young">under 26.</div>
+  </div>
+  <div class="s" data-in="13.8" data-out="16.0">
+    <div class="big sturdy" style="left:0; right:0; text-align:center; top:10px; font-size:420px; letter-spacing:-0.035em" data-k="total">291,200</div>
+    <div class="it sturdy" style="left:0; right:0; text-align:center; top:422px; font-size:136px" data-k="sold">seats sold.</div>
+  </div>
+  <div class="s" data-in="17.6" data-out="21">
+    <div class="big sturdy" style="left:0; right:0; text-align:center; top:392px; font-size:188px" data-k="name">Halden Opera</div>
+  </div>
+</div>
+<script>
+const Q = new URLSearchParams(location.search), passes = +(Q.get("passes") || 24), res = +(Q.get("res") || 1);
+const layers = [...document.querySelectorAll(".s")], $ = (id) => document.getElementById(id);
+/* every word on screen, one row per line; data-lang on #film picks the column (?lang= overrides it).
+   "_" is the French narrow no-break space: Bodoni Moda has no U+202F, so its thin space is set, in lines that never wrap */
+const TEXT = {
+  n200:    { en: "200",                 fr: "200" },
+  nights:  { en: "nights.",             fr: "soirées." },
+  before:  { en: "84%",                 fr: "84_%" },
+  in2025:  { en: "in 2025.",            fr: "en 2025." },
+  after:   { en: "91%",                 fr: "91_%" },
+  full:    { en: "full.",               fr: "de remplissage." },
+  was:     { en: "84% in 2025",         fr: "84_% en 2025" },
+  quarter: { en: "1 in 4",              fr: "1 sur 4" },
+  young:   { en: "under 26.",           fr: "a moins de 26 ans." },
+  total:   { en: "291,200",             fr: "291_200" },
+  sold:    { en: "seats sold.",         fr: "places vendues." },
+  name:    { en: "Halden Opera",        fr: "Opéra de Halden" },
+};
+/* a longer French line takes a smaller size */
+const SIZE = { fr: { name: 156 } };
+const LANG = new URLSearchParams(location.search).get("lang") || document.getElementById("film").dataset.lang;
+const say = (k) => TEXT[k][LANG].replace(/_/g, "\u2009");
+document.documentElement.lang = LANG;
+document.querySelectorAll("[data-k]").forEach((el) => { el.textContent = say(el.dataset.k); const px = SIZE[LANG]?.[el.dataset.k]; if (px) el.style.fontSize = px + "px"; });
+/* 84 % leaves as the last 112 begin to drop; 91 % comes when the last one has landed: no figure in between is ever said */
+const LANDED = 8.76, LEFT = 8.25;
+function setText(t) {
+  const full = t >= LANDED;
+  layers.forEach((l) => {
+    let a = +l.dataset.in, b = +l.dataset.out;
+    if (l.contains($("pct"))) { if (full) a = LANDED; else b = LEFT; }
+    const on = t >= a && t < b;
+    l.style.visibility = on ? "visible" : "hidden";
+    const k = a === 0 ? 1 : Math.min(1, (t - a) / 0.14), e = 1 - (1 - Math.max(0, k)) ** 3;
+    l.style.opacity = Math.min(e, Math.max(0, (b - t) / 0.08));
+    l.style.transform = `translateY(${(1 - e) * 24}px)`;
+  });
+  $("pct").textContent = say(full ? "after" : "before");
+  $("full").textContent = say(full ? "full" : "in2025"); $("was").style.visibility = full ? "inherit" : "hidden";
+}
+const story = window.halden.start($("c"), $("fx"), passes, res, setText);
+/* time to read: scene.js and setText are written on a 20 s story; while a figure stands, the film runs slower.
+   Each line: from, to (story seconds), seconds added. Everything outside sees film time only */
+const STRETCH = [[9.0, 10.2, 0.75], [11.0, 12.4, 0.65]];
+const onFilm = (s) => STRETCH.reduce((t, [a, b, more]) => { const u = Math.min(1, Math.max(0, (s - a) / (b - a))); return t + more * u * u * (3 - 2 * u); }, s);
+const onStory = (t) => { let a = 0, b = 20; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (onFilm(m) < t) a = m; else b = m; } return (a + b) / 2; };
+const film = {
+  paint: (t, open = 0) => { const s = onStory(t); return story.paint(s, open && onStory(t + open) - s); },
+  count: (t) => story.count(onStory(t)),
+  cues: () => { const c = story.cues(), move = (l) => l.map(([t, ...rest]) => [onFilm(t), ...rest]); return { flaps: move(c.flaps), turns: move(c.turns), stretch: STRETCH, duration: onFilm(20) }; },
+};
+const tl = gsap.timeline({ paused: true });
+tl.to({}, { duration: onFilm(20) });
+tl.eventCallback("onUpdate", () => film.paint(tl.time()));
+window.__film = film;
+window.__timelines = { film: tl };
+</script>
+</body>
+</html>
